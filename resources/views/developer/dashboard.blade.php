@@ -44,7 +44,7 @@
             @forelse ($publishedGames as $game)
                 <div class="flex flex-col gap-4 rounded-2xl border border-[#222224] bg-[#161618] p-4 sm:flex-row sm:items-center">
                     @if ($game->cover_path)
-                        <img src="{{ Storage::url($game->cover_path) }}" alt="" aria-hidden="true" class="h-12 w-16 shrink-0 rounded-xl object-cover">
+                        <img src="{{ \App\Support\Media::url($game->cover_path) }}" alt="" aria-hidden="true" class="h-12 w-16 shrink-0 rounded-xl object-cover">
                     @endif
                     <div class="min-w-0 flex-1">
                         <p class="truncate text-sm font-semibold text-white">{{ $game->name }}</p>

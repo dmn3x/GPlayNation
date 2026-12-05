@@ -7,8 +7,8 @@ use App\Enums\LibrarySource;
 use App\Models\Download;
 use App\Models\Game;
 use App\Models\Library;
+use App\Support\Media;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
 
@@ -43,6 +43,6 @@ class DownloadController extends Controller
 
         Download::create(['user_id' => $user->id, 'game_id' => $game->id]);
 
-        return Storage::disk('public')->download($game->file_path, $game->slug.'-installer.zip');
+        return Media::download($game->file_path, $game->slug.'-installer.zip');
     }
 }

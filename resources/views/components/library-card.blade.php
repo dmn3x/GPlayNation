@@ -3,7 +3,7 @@
 @if ($game)
     <div class="card flex flex-col overflow-hidden">
         <a href="{{ route('store.show', $game->slug) }}" class="block aspect-video overflow-hidden bg-elevated">
-            <img src="{{ asset('storage/'.$game->cover_path) }}" alt="{{ $game->name }} cover" loading="lazy" class="h-full w-full object-cover transition duration-300 hover:scale-[1.02]">
+            <img src="{{ \App\Support\Media::url($game->cover_path) }}" alt="{{ $game->name }} cover" loading="lazy" class="h-full w-full object-cover transition duration-300 hover:scale-[1.02]">
         </a>
         <div class="flex flex-1 flex-col gap-3 p-4">
             <div class="min-w-0">

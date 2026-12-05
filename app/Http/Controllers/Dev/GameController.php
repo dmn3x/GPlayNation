@@ -7,10 +7,11 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Dev\GameStoreRequest;
 use App\Http\Requests\Dev\GameUpdateRequest;
 use App\Models\Game;
+use App\Support\Media;
+use App\Support\Sql;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 
@@ -21,7 +22,7 @@ class GameController extends Controller
         $developer = auth()->user()->developer;
         $query = $developer->games()->withCount('transaksis')->latest();
         if (is_string($q = request('q')) && $q !== '') {
-            $query->where('name', 'like', '%'.$q.'%');
+            Sql::whereContains($query, 'name', $q);
         }
         $games = $query->get();
         $stats = [
@@ -54,12 +55,12 @@ class GameController extends Controller
                 'slug' => Str::slug($data['name']).'-'.Str::lower(Str::random(4)),
                 'price' => $data['price'],
                 'trailer_url' => $data['trailer_url'] ?? null,
-                'cover_path' => $request->file('cover')->store('covers', 'public'),
-                'file_path' => $request->file('file')->store('installers', 'public'),
+                'cover_path' => Media::store($request->file('cover'), 'covers'),
+                'file_path' => Media::store($request->file('file'), 'installers'),
                 'status' => GameStatus::PendingReview,
             ]);
             foreach ($request->file('screenshots', []) as $i => $shot) {
-                $game->screenshots()->create(['path' => $shot->store('screenshots', 'public'), 'sort' => $i]);
+                $game->screenshots()->create(['path' => Media::store($shot, 'screenshots'), 'sort' => $i]);
             }
 
             return $game;
@@ -83,24 +84,24 @@ class GameController extends Controller
             $updates = Arr::only($data, ['name', 'description', 'genre']) + ['price' => $data['price'], 'trailer_url' => array_key_exists('trailer_url', $data) ? $data['trailer_url'] : $game->trailer_url];
             if ($request->hasFile('cover')) {
                 $oldCover = $game->cover_path;
-                $updates['cover_path'] = $request->file('cover')->store('covers', 'public');
+                $updates['cover_path'] = Media::store($request->file('cover'), 'covers');
             }
             if ($request->hasFile('file')) {
                 $oldFile = $game->file_path;
-                $updates['file_path'] = $request->file('file')->store('installers', 'public');
+                $updates['file_path'] = Media::store($request->file('file'), 'installers');
             }
             if ($metadataChanged && in_array($game->status, [GameStatus::Published, GameStatus::Rejected])) {
                 $updates['status'] = GameStatus::PendingReview;
             }
             $game->update($updates);
             foreach ($request->file('screenshots', []) as $i => $shot) {
-                $game->screenshots()->create(['path' => $shot->store('screenshots', 'public'), 'sort' => $game->screenshots()->max('sort') + 1 + $i]);
+                $game->screenshots()->create(['path' => Media::store($shot, 'screenshots'), 'sort' => $game->screenshots()->max('sort') + 1 + $i]);
             }
-            if (isset($oldCover) && $oldCover !== $updates['cover_path'] && Storage::disk('public')->exists($oldCover)) {
-                Storage::disk('public')->delete($oldCover);
+            if (isset($oldCover) && $oldCover !== $updates['cover_path']) {
+                Media::delete($oldCover);
             }
-            if (isset($oldFile) && $oldFile !== $updates['file_path'] && Storage::disk('public')->exists($oldFile)) {
-                Storage::disk('public')->delete($oldFile);
+            if (isset($oldFile) && $oldFile !== $updates['file_path']) {
+                Media::delete($oldFile);
             }
         });
 

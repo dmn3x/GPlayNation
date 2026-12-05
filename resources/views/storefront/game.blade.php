@@ -42,7 +42,7 @@
                 <a href="{{ route('store.index', ['sort' => 'newest']) }}" class="whitespace-nowrap rounded-lg px-3 py-2 text-sm text-white/60 hover:bg-white/5 hover:text-white">New Releases</a>
             </div>
             <section class="relative h-[220px] overflow-hidden sm:h-[256px]">
-                <img src="{{ asset('storage/'.$game->cover_path) }}" alt="{{ $game->name }} banner" class="absolute inset-0 h-full w-full object-cover">
+                <img src="{{ \App\Support\Media::url($game->cover_path) }}" alt="{{ $game->name }} banner" class="absolute inset-0 h-full w-full object-cover">
                 <div class="absolute inset-0 bg-gradient-to-t from-[#0F0F10] via-[#0F0F10]/50 to-transparent"></div>
                 <div class="absolute bottom-4 left-4 right-4 sm:bottom-8 sm:left-8 sm:right-auto">
                     <h1 class="text-[24px] font-bold leading-[30px] text-white sm:text-[32px] sm:leading-[40px]">{{ $game->name }}</h1>
@@ -67,7 +67,7 @@
                             <div class="mt-3 flex gap-4 overflow-x-auto pb-2">
                                 @foreach ($game->screenshots as $screenshot)
                                     <div class="h-[112px] w-[200px] shrink-0 overflow-hidden rounded-xl border border-[#222224] bg-[#161618]">
-                                        <img src="{{ asset('storage/'.$screenshot->path) }}" alt="{{ $game->name }} screenshot" class="h-full w-full object-cover opacity-70">
+                                        <img src="{{ \App\Support\Media::url($screenshot->path) }}" alt="{{ $game->name }} screenshot" class="h-full w-full object-cover opacity-70">
                                     </div>
                                 @endforeach
                             </div>

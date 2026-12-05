@@ -137,7 +137,7 @@
                         <p class="mt-3 text-[15px] leading-[22px] text-white/70">{{ $post->body }}</p>
                         @if ($post->image_path)
                             <div class="mt-3.5 overflow-hidden rounded-xl border border-[#222224]">
-                                <img src="{{ asset('storage/'.$post->image_path) }}" alt="Post attachment" loading="lazy" class="max-h-96 w-full object-cover">
+                                <img src="{{ \App\Support\Media::url($post->image_path) }}" alt="Post attachment" loading="lazy" class="max-h-96 w-full object-cover">
                             </div>
                         @endif
                         <div class="mt-3.5 flex flex-wrap items-center gap-1">
@@ -192,7 +192,7 @@
                 @forelse ($topGames as $topGame)
                     <div class="flex items-center gap-3 rounded-lg px-2 py-1.5">
                         @if ($topGame->cover_path)
-                            <img src="{{ asset('storage/'.$topGame->cover_path) }}" alt="" aria-hidden="true" class="h-8 w-8 shrink-0 rounded-lg object-cover">
+                            <img src="{{ \App\Support\Media::url($topGame->cover_path) }}" alt="" aria-hidden="true" class="h-8 w-8 shrink-0 rounded-lg object-cover">
                         @else
                             <span class="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-[#1D4ED8] to-[#287BF7] text-[12px] font-semibold text-white">{{ strtoupper(mb_substr($topGame->name, 0, 1)) }}</span>
                         @endif

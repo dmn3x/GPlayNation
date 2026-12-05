@@ -73,7 +73,7 @@
                                     <td class="px-[18px]">
                                         <span class="flex items-center gap-2.5">
                                             @if ($transaksi->game?->cover_path)
-                                                <img src="{{ asset('storage/'.$transaksi->game->cover_path) }}" alt="" aria-hidden="true" class="h-[34px] w-[44px] shrink-0 rounded object-cover">
+                                                <img src="{{ \App\Support\Media::url($transaksi->game->cover_path) }}" alt="" aria-hidden="true" class="h-[34px] w-[44px] shrink-0 rounded object-cover">
                                             @endif
                                             <span class="text-[13px] font-semibold text-white">{{ $itemName }}</span>
                                         </span>

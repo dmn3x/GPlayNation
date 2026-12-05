@@ -6,8 +6,9 @@ use App\Enums\GameStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\ModerateRequest;
 use App\Models\Game;
+use App\Support\Media;
+use App\Support\Sql;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
 class ModerationController extends Controller
@@ -29,8 +30,8 @@ class ModerationController extends Controller
         }
         if (is_string($q = request('q')) && $q !== '') {
             $query->where(function ($w) use ($q) {
-                $w->where('name', 'like', '%'.$q.'%')
-                    ->orWhereHas('developer', fn ($d) => $d->where('studio_name', 'like', '%'.$q.'%'));
+                Sql::whereContains($w, 'name', $q)
+                    ->orWhereHas('developer', fn ($d) => Sql::whereContains($d, 'studio_name', $q));
             });
         }
 
@@ -48,9 +49,7 @@ class ModerationController extends Controller
     public function show(Game $game): View
     {
         $game->load('developer', 'screenshots', 'iaps');
-        $fileSize = $game->file_path && Storage::disk('public')->exists($game->file_path)
-            ? Storage::disk('public')->size($game->file_path)
-            : null;
+        $fileSize = Media::size($game->file_path);
 
         return view('admin.moderation.show', ['game' => $game, 'fileSize' => $fileSize]);
     }

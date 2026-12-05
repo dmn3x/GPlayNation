@@ -48,7 +48,7 @@
                 <h2 class="text-[18px] font-semibold text-white">Ringkasan Pesanan</h2>
                 <div class="mt-4 flex items-center gap-3">
                     @if ($trx->game?->cover_path)
-                        <img src="{{ asset('storage/'.$trx->game->cover_path) }}" alt="" aria-hidden="true" class="h-[52px] w-[72px] shrink-0 rounded-lg object-cover">
+                        <img src="{{ \App\Support\Media::url($trx->game->cover_path) }}" alt="" aria-hidden="true" class="h-[52px] w-[72px] shrink-0 rounded-lg object-cover">
                     @endif
                     <div class="min-w-0">
                         <p class="truncate text-[14px] font-semibold text-white">{{ $itemName }}</p>

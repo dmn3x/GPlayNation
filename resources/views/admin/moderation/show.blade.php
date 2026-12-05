@@ -4,7 +4,7 @@
     <p class="mt-1 text-sm text-white/50">by {{ $game->developer?->studio_name ?? '—' }} · {{ $game->genre }} · {{ \App\Support\Money::format($game->price) }}</p>
 
     @if ($game->cover_path)
-        <img src="{{ Storage::url($game->cover_path) }}" alt="" class="card mt-6 max-h-72 w-auto object-cover">
+        <img src="{{ \App\Support\Media::url($game->cover_path) }}" alt="" class="card mt-6 max-h-72 w-auto object-cover">
     @endif
 
     <div class="card mt-6 p-5">
@@ -25,7 +25,7 @@
         <h2 class="section-heading mt-6">Screenshots</h2>
         <div class="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
             @foreach ($game->screenshots as $shot)
-                <img src="{{ Storage::url($shot->path) }}" alt="" class="card aspect-video w-full object-cover">
+                <img src="{{ \App\Support\Media::url($shot->path) }}" alt="" class="card aspect-video w-full object-cover">
             @endforeach
         </div>
     @endif

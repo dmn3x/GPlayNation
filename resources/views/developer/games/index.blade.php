@@ -61,7 +61,7 @@
                         <tr class="h-[68px] border-t border-[#222224] first:border-t-0">
                             <td class="px-4">
                                 <span class="flex items-center gap-3">
-                                    <img src="{{ Storage::url($game->cover_path) }}" alt="" aria-hidden="true" class="h-12 w-[72px] shrink-0 rounded-lg object-cover">
+                                    <img src="{{ \App\Support\Media::url($game->cover_path) }}" alt="" aria-hidden="true" class="h-12 w-[72px] shrink-0 rounded-lg object-cover">
                                     <span class="min-w-0">
                                         <span class="block truncate text-[14px] font-semibold text-white">{{ $game->name }}</span>
                                         <span class="block text-[12px] text-white/60">{{ $game->genre }}</span>

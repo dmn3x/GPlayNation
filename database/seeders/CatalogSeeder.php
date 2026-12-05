@@ -9,8 +9,8 @@ use App\Models\Iap;
 use App\Models\Promotion;
 use App\Models\Tag;
 use App\Support\CoverArt;
+use App\Support\Media;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class CatalogSeeder extends Seeder
@@ -67,7 +67,7 @@ class CatalogSeeder extends Seeder
             $game->screenshots()->delete();
             foreach ([1, 2] as $n) {
                 $path = "screenshots/{$slug}-{$n}.svg";
-                Storage::disk('public')->put($path, CoverArt::svg($row['title']." shot {$n}"));
+                Media::put($path, CoverArt::svg($row['title']." shot {$n}"));
                 $game->screenshots()->create(['path' => $path, 'sort' => $n]);
             }
 
@@ -146,8 +146,8 @@ class CatalogSeeder extends Seeder
 
     private function storeFiles(Game $game, string $slug): void
     {
-        Storage::disk('public')->put($game->cover_path, CoverArt::svg($game->name));
-        Storage::disk('public')->put(
+        Media::put($game->cover_path, CoverArt::svg($game->name));
+        Media::put(
             $game->file_path,
             "GPlayNation installer placeholder untuk {$game->name} (slug: {$slug}).\n"
                 ."Ini bukan arsip biner sungguhan — file teks ini menggantikan .zip agar unduhan demo tetap berfungsi tanpa ext-zip.\n"

@@ -13,7 +13,7 @@
         <div class="absolute left-1/2 top-0 h-[145px] w-[1200px] -translate-x-1/2 rounded-full bg-[#1D4ED8]/10 blur-[150px]"></div>
         <div class="relative mx-auto flex max-w-[1510px] flex-col items-center text-center">
             @if ($user->avatar_path)
-                <img src="{{ asset('storage/'.$user->avatar_path) }}" alt="{{ $user->name }}" class="h-20 w-20 rounded-full border-2 border-[#161618] bg-[#222224] object-cover shadow-lg">
+                <img src="{{ \App\Support\Media::url($user->avatar_path) }}" alt="{{ $user->name }}" class="h-20 w-20 rounded-full border-2 border-[#161618] bg-[#222224] object-cover shadow-lg">
             @else
                 <span class="flex h-20 w-20 items-center justify-center rounded-full border-2 border-[#161618] bg-[#222224] text-2xl font-semibold shadow-lg">{{ strtoupper(mb_substr($user->name, 0, 1)) }}</span>
             @endif
@@ -61,7 +61,7 @@
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4">
                     @foreach ($user->libraries as $library)
                         <a href="{{ route('store.show', $library->game->slug) }}" class="group relative block h-[280px] overflow-hidden rounded-2xl border border-[#222224] bg-[#161618] transition hover:border-[#303034] sm:h-[410px]">
-                            <img src="{{ asset('storage/'.$library->game->cover_path) }}" alt="{{ $library->game->name }} cover" class="absolute inset-0 h-full w-full object-cover opacity-70 transition duration-300 group-hover:scale-[1.02]">
+                            <img src="{{ \App\Support\Media::url($library->game->cover_path) }}" alt="{{ $library->game->name }} cover" class="absolute inset-0 h-full w-full object-cover opacity-70 transition duration-300 group-hover:scale-[1.02]">
                             <div class="absolute inset-0 bg-gradient-to-t from-[#0F0F10] via-transparent to-transparent"></div>
                             <div class="absolute inset-x-4 bottom-4">
                                 <h3 class="text-[14px] font-semibold text-white">{{ $library->game->name }}</h3>

@@ -37,7 +37,7 @@
     <div>
         <label for="cover" class="mb-1 block text-sm font-medium">Cover image</label>
         @isset($game)
-            <img src="{{ Storage::url($game->cover_path) }}" alt="Current cover" class="mb-2 h-28 w-48 rounded-xl object-cover">
+            <img src="{{ \App\Support\Media::url($game->cover_path) }}" alt="Current cover" class="mb-2 h-28 w-48 rounded-xl object-cover">
         @endisset
         <input type="file" id="cover" name="cover" accept=".jpg,.jpeg,.png,.webp" @if(! isset($game)) required @endif class="input">
         @error('cover')<p class="field-error">{{ $message }}</p>@enderror
@@ -49,7 +49,7 @@
             @if ($game->screenshots->isNotEmpty())
                 <div class="mb-2 flex flex-wrap gap-2">
                     @foreach ($game->screenshots as $shot)
-                        <img src="{{ Storage::url($shot->path) }}" alt="Screenshot" class="h-16 w-28 rounded-lg object-cover">
+                        <img src="{{ \App\Support\Media::url($shot->path) }}" alt="Screenshot" class="h-16 w-28 rounded-lg object-cover">
                     @endforeach
                 </div>
             @endif
