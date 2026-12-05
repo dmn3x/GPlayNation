@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\PostRequest;
 use App\Models\Game;
 use App\Models\Post;
+use App\Support\Media;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 
@@ -13,7 +14,7 @@ class CommunityController extends Controller
     public function index(): View
     {
         $posts = Post::with('user', 'votes')->latest()
-            ->when(request('tag'), fn ($q) => $q->whereJsonContains('hashtags', request('tag')))
+            ->when(is_string($tag = request('tag')) && $tag !== '', fn ($q) => $q->whereJsonContains('hashtags', mb_strtolower($tag)))
             ->paginate(20)
             ->withQueryString(); // score via Post::getScoreAttribute()
 
@@ -44,7 +45,7 @@ class CommunityController extends Controller
         Post::create([
             'user_id' => $request->user()->id,
             'body' => $request->validated('body'),
-            'image_path' => $request->hasFile('image') ? $request->file('image')->store('posts', 'public') : null,
+            'image_path' => $request->hasFile('image') ? Media::store($request->file('image'), 'posts') : null,
             'hashtags' => $hashtags,
         ]);
 

@@ -69,7 +69,7 @@
                             <td class="py-4 pr-4">
                                 <span class="flex items-center gap-3">
                                     @if ($game->cover_path)
-                                        <img src="{{ Storage::url($game->cover_path) }}" alt="" aria-hidden="true" class="h-12 w-16 shrink-0 rounded-xl bg-[#222224] object-cover">
+                                        <img src="{{ \App\Support\Media::url($game->cover_path) }}" alt="" aria-hidden="true" class="h-12 w-16 shrink-0 rounded-xl bg-[#222224] object-cover">
                                     @endif
                                     <span class="min-w-0">
                                         <span class="block truncate text-xs text-[#E4E4E4]">{{ $game->name }}</span>

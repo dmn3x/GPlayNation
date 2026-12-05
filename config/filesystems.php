@@ -60,6 +60,18 @@ return [
             'report' => false,
         ],
 
+        'supabase' => [
+            'driver' => 'supabase',
+            'url' => env('SUPABASE_URL'),
+            'key' => env('SUPABASE_SECRET_KEY', env('SUPABASE_SERVICE_ROLE_KEY')),
+            'bucket' => env('SUPABASE_STORAGE_BUCKET', 'gplaynation'),
+            'installers_bucket' => env('SUPABASE_STORAGE_INSTALLERS_BUCKET'),
+            'public_url' => env('SUPABASE_STORAGE_PUBLIC_URL'),
+            'public' => filter_var(env('SUPABASE_STORAGE_PUBLIC', true), FILTER_VALIDATE_BOOL),
+            'throw' => false,
+            'report' => false,
+        ],
+
     ],
 
     /*

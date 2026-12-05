@@ -9,6 +9,7 @@ use App\Http\Controllers\Admin\VerificationController as AdminVerificationContro
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\CommunityController;
+use App\Http\Controllers\CronController;
 use App\Http\Controllers\Dev\DashboardController;
 use App\Http\Controllers\Dev\GameController;
 use App\Http\Controllers\Dev\IapController;
@@ -35,6 +36,7 @@ Route::get('/store/{game:slug}', [StoreController::class, 'show'])->name('store.
 Route::get('/community', [CommunityController::class, 'index'])->name('community.index');
 
 Route::post('/webhooks/payment', [PaymentWebhookController::class, 'handle'])->name('webhooks.payment');
+Route::post('/cron/transactions-expire', [CronController::class, 'expireTransactions'])->name('cron.transactions-expire');
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');

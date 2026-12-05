@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\ProfileUpdateRequest;
 use App\Models\Library;
+use App\Support\Media;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
 
@@ -25,7 +26,8 @@ class ProfileController extends Controller
         $data = $request->safe()->only(['name']);
 
         if ($request->hasFile('avatar')) {
-            $data['avatar_path'] = $request->file('avatar')->store('avatars', 'public');
+            $oldAvatar = $user->avatar_path;
+            $data['avatar_path'] = Media::store($request->file('avatar'), 'avatars');
         }
 
         if ($request->filled('password')) {
@@ -33,6 +35,10 @@ class ProfileController extends Controller
         }
 
         $user->update($data);
+
+        if (isset($oldAvatar) && $oldAvatar !== $data['avatar_path']) {
+            Media::delete($oldAvatar);
+        }
 
         return redirect()->route('profile.show')->with('success', 'Profile updated.');
     }

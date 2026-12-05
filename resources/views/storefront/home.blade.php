@@ -9,7 +9,7 @@
 <body class="min-h-screen bg-bg text-fg font-sans antialiased">
     <section class="relative flex min-h-[560px] flex-col justify-end overflow-hidden pb-20 pt-28 sm:min-h-[640px] md:h-[932px] md:justify-normal md:pb-0 md:pt-0">
         @if ($hero?->cover_path)
-            <img src="{{ asset('storage/'.$hero->cover_path) }}" alt="" aria-hidden="true" class="absolute inset-0 h-full w-full object-cover opacity-60">
+            <img src="{{ \App\Support\Media::url($hero->cover_path) }}" alt="" aria-hidden="true" class="absolute inset-0 h-full w-full object-cover opacity-60">
         @else
             <div class="absolute inset-0 bg-[#0F0F10]"></div>
             <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_30%_30%,rgba(29,78,216,0.22),transparent_55%)]"></div>

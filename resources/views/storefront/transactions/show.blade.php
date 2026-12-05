@@ -21,7 +21,7 @@
         <section class="mx-auto mt-6 w-[600px] max-w-full rounded-[20px] border border-[#222224] bg-[#161618] p-5 sm:p-[42px]">
             <div class="flex items-center gap-4">
                 @if ($transaksi->game?->cover_path)
-                    <img src="{{ asset('storage/'.$transaksi->game->cover_path) }}" alt="" aria-hidden="true" class="h-[80px] w-[112px] shrink-0 rounded-xl object-cover">
+                    <img src="{{ \App\Support\Media::url($transaksi->game->cover_path) }}" alt="" aria-hidden="true" class="h-[80px] w-[112px] shrink-0 rounded-xl object-cover">
                 @endif
                 <div class="min-w-0">
                     <p class="truncate text-[16px] font-semibold text-white">{{ $itemName }}</p>

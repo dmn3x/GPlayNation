@@ -161,7 +161,7 @@
                     @foreach ($games as $game)
                         <a href="{{ route('store.show', $game->slug) }}" class="group block overflow-hidden rounded-2xl border border-[#222224] bg-[#161618] transition hover:border-[#303034]">
                             <div class="relative h-[128px] bg-black">
-                                <img src="{{ asset('storage/'.$game->cover_path) }}" alt="{{ $game->name }} cover" loading="lazy" class="h-full w-full object-cover opacity-80">
+                                <img src="{{ \App\Support\Media::url($game->cover_path) }}" alt="{{ $game->name }} cover" loading="lazy" class="h-full w-full object-cover opacity-80">
                                 <div class="absolute left-2 top-2 flex h-6 items-center gap-1.5 rounded border border-white/10 bg-black/60 px-2">
                                     <span class="flex h-2 w-3 flex-col overflow-hidden rounded-[1px]">
                                         <span class="h-1/2 bg-[#E7000B]"></span>
