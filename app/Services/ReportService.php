@@ -7,6 +7,7 @@ use App\Models\Download;
 use App\Models\KomisiTransaksi;
 use App\Models\Pembayaran;
 use App\Models\Transaksi;
+use App\Support\Sql;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -49,10 +50,12 @@ class ReportService
 
     public function developerSeries(Developer $dev, CarbonInterface $month, ?int $gameId): array
     {
+        $dateExpr = Sql::dateExpression('pembayarans.paid_at', Pembayaran::query()->getConnection());
+
         $daily = Pembayaran::whereHas('transaksi', fn ($q) => $q->whereHas('game', fn ($g) => $g->where('developer_id', $dev->id))->when($gameId, fn ($q) => $q->where('game_id', $gameId)))
             ->whereBetween('paid_at', [$month->copy()->startOfMonth(), $month->copy()->endOfMonth()])
-            ->selectRaw('date(paid_at) as d, sum(amount) as s')
-            ->groupBy('d')
+            ->selectRaw("{$dateExpr} as d, sum(amount) as s")
+            ->groupByRaw($dateExpr)
             ->pluck('s', 'd');
 
         return collect(range(1, $month->daysInMonth))->map(fn ($day) => [

@@ -14,9 +14,7 @@ use App\Models\Pembayaran;
 use App\Models\Transaksi;
 use App\Models\User;
 use App\Services\CommissionService;
-use Carbon\CarbonInterface;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Str;
 
 class TransactionSeeder extends Seeder
 {
@@ -24,25 +22,36 @@ class TransactionSeeder extends Seeder
     {
         $admin = User::where('email', 'admin@gplaynation.test')->firstOrFail();
 
-        $komisi = Komisi::updateOrCreate(
-            ['effective_from' => '2026-01-01'],
-            ['admin_id' => $admin->id, 'percentage' => '20.00'],
-        );
+        $komisi = Komisi::whereDate('effective_from', '2026-01-01')->first();
+        if ($komisi) {
+            $komisi->update(['admin_id' => $admin->id, 'percentage' => '20.00']);
+        } else {
+            $komisi = Komisi::create([
+                'effective_from' => '2026-01-01',
+                'admin_id' => $admin->id,
+                'percentage' => '20.00',
+            ]);
+        }
 
         $service = new CommissionService;
         $buyers = User::whereIn('email', ['user@gplaynation.test', 'user2@gplaynation.test', 'user3@gplaynation.test'])->get();
         $paidGames = Game::published()->where('price', '>', 0)->get();
         $methods = PaymentMethod::cases();
 
-        // 40–70 settled transactions spread over the last 90 days.
+        // 40–70 settled transactions spread over the last 90 days (idempotent via deterministic order_id).
         $count = 55;
         for ($i = 0; $i < $count; $i++) {
+            $orderId = 'GPN-20260101-SD'.str_pad((string) ($i + 1), 4, '0', STR_PAD_LEFT);
+            if (Transaksi::where('order_id', $orderId)->exists()) {
+                continue;
+            }
+
             $game = $paidGames[$i % $paidGames->count()];
             $buyer = $buyers[$i % $buyers->count()];
             $at = now()->subDays($i % 90)->subHours($i % 24)->subMinutes($i % 60);
 
             $trx = Transaksi::create([
-                'order_id' => $this->uniqueOrderId($at),
+                'order_id' => $orderId,
                 'user_id' => $buyer->id,
                 'game_id' => $game->id,
                 'iap_id' => null,
@@ -57,7 +66,7 @@ class TransactionSeeder extends Seeder
                 'transaksi_id' => $trx->id,
                 'method' => $methods[$i % count($methods)],
                 'amount' => $trx->total,
-                'reference_no' => 'REF-'.strtoupper(Str::random(10))."-{$i}",
+                'reference_no' => 'REF-SEED-'.str_pad((string) ($i + 1), 4, '0', STR_PAD_LEFT),
                 'payload' => ['seeded' => true],
                 'paid_at' => $at,
                 'created_at' => $at,
@@ -81,15 +90,20 @@ class TransactionSeeder extends Seeder
             );
         }
 
-        // A few non-settled rows for realism.
+        // A few non-settled rows for realism (idempotent via deterministic order_id).
         foreach ([TransaksiStatus::Pending, TransaksiStatus::Failed, TransaksiStatus::Expired] as $s => $status) {
             for ($k = 0; $k < 2; $k++) {
+                $orderId = 'GPN-20260101-SN'.str_pad((string) ($s + 1), 2, '0', STR_PAD_LEFT).str_pad((string) ($k + 1), 2, '0', STR_PAD_LEFT);
+                if (Transaksi::where('order_id', $orderId)->exists()) {
+                    continue;
+                }
+
                 $game = $paidGames[($s + $k) % $paidGames->count()];
                 $buyer = $buyers[($s + $k) % $buyers->count()];
                 $at = now()->subDays($k + 1);
 
                 $trx = Transaksi::create([
-                    'order_id' => $this->uniqueOrderId($at),
+                    'order_id' => $orderId,
                     'user_id' => $buyer->id,
                     'game_id' => $game->id,
                     'iap_id' => null,
@@ -105,7 +119,7 @@ class TransactionSeeder extends Seeder
                         'transaksi_id' => $trx->id,
                         'method' => $methods[($s + $k) % count($methods)],
                         'amount' => $trx->total,
-                        'reference_no' => 'REF-'.strtoupper(Str::random(10))."-{$status->value}-{$k}",
+                        'reference_no' => 'REF-SEED-'.strtoupper($status->value).'-'.($k + 1),
                         'payload' => ['seeded' => true],
                         'paid_at' => null,
                     ]);
@@ -113,22 +127,15 @@ class TransactionSeeder extends Seeder
             }
         }
 
-        // A handful of downloads for realism.
-        $games = Game::published()->get();
-        for ($i = 0; $i < 20; $i++) {
-            Download::create([
-                'user_id' => $buyers[$i % $buyers->count()]->id,
-                'game_id' => $games[$i % $games->count()]->id,
-            ]);
+        // A handful of downloads for realism (seed once if none exist).
+        if (! Download::exists()) {
+            $games = Game::published()->get();
+            for ($i = 0; $i < 20; $i++) {
+                Download::create([
+                    'user_id' => $buyers[$i % $buyers->count()]->id,
+                    'game_id' => $games[$i % $games->count()]->id,
+                ]);
+            }
         }
-    }
-
-    private function uniqueOrderId(CarbonInterface $at): string
-    {
-        do {
-            $id = 'GPN-'.$at->format('Ymd').'-'.strtoupper(Str::random(6));
-        } while (Transaksi::where('order_id', $id)->exists());
-
-        return $id;
     }
 }

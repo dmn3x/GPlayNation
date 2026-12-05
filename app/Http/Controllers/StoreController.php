@@ -8,6 +8,7 @@ use App\Models\Game;
 use App\Models\Library;
 use App\Models\Tag;
 use App\Models\Wishlist;
+use App\Support\Sql;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\View\View;
 
@@ -19,7 +20,7 @@ class StoreController extends Controller
 
         $games = Game::published()
             ->with(['tags', 'promotions'])
-            ->when($filters['q'] ?? null, fn (Builder $query, string $q) => $query->where('name', 'like', "%{$q}%"))
+            ->when($filters['q'] ?? null, fn (Builder $query, string $q) => Sql::whereContains($query, 'name', $q))
             ->when($filters['genre'] ?? null, fn (Builder $query, string $genre) => $query->where('genre', $genre))
             ->when($filters['tag'] ?? null, fn (Builder $query, string $tag) => $query->whereHas('tags', fn (Builder $tags) => $tags->where('name', $tag)))
             ->when($filters['price'] ?? null, fn (Builder $query, string $band) => $this->applyPriceBand($query, $band))

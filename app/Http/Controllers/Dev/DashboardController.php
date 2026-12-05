@@ -7,6 +7,7 @@ use App\Models\Download;
 use App\Models\KomisiTransaksi;
 use App\Models\Pembayaran;
 use App\Models\Transaksi;
+use App\Support\Sql;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
@@ -22,11 +23,12 @@ class DashboardController extends Controller
         $downloads = Download::whereIn('game_id', $gameIds)->count();
         $recent = Transaksi::whereIn('game_id', $gameIds)->where('status', 'success')->with('game', 'user')->latest()->limit(10)->get();
 
-        // Portable SQL only — no strftime (SQLite-only, the legacy bug). date() works in SQLite + MySQL.
+        // Portable SQL across SQLite, MySQL, and PostgreSQL (group by the full expression rather than select alias).
+        $dateExpr = Sql::dateExpression('pembayarans.paid_at', Pembayaran::query()->getConnection());
         $daily = Pembayaran::whereHas('transaksi', fn ($q) => $q->whereIn('game_id', $gameIds))
             ->whereBetween('paid_at', [now()->startOfMonth(), now()->endOfMonth()])
-            ->selectRaw('date(paid_at) as d, sum(amount) as s')
-            ->groupBy('d')
+            ->selectRaw("{$dateExpr} as d, sum(amount) as s")
+            ->groupByRaw($dateExpr)
             ->pluck('s', 'd');
         $series = collect(range(1, now()->daysInMonth))
             ->map(fn ($day) => ['label' => (string) $day, 'value' => (float) ($daily[now()->format('Y-m-').str_pad((string) $day, 2, '0', STR_PAD_LEFT)] ?? 0)])

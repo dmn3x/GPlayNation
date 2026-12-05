@@ -37,22 +37,22 @@ class CommunitySeeder extends Seeder
         foreach (self::POSTS as $i => $row) {
             $author = $users[$i % $users->count()];
 
-            $post = Post::create([
-                'user_id' => $author->id,
-                'body' => $row['body'],
-                'hashtags' => $row['tags'],
-                'created_at' => now()->subDays($i * 2)->subHours($i),
-                'updated_at' => now()->subDays($i * 2)->subHours($i),
-            ]);
+            $post = Post::firstOrCreate(
+                ['user_id' => $author->id, 'body' => $row['body']],
+                [
+                    'hashtags' => $row['tags'],
+                    'created_at' => now()->subDays($i * 2)->subHours($i),
+                    'updated_at' => now()->subDays($i * 2)->subHours($i),
+                ],
+            );
 
             // Spread votes across the other users (deterministic, no self-votes).
             foreach ($users->where('id', '!==', $author->id)->values() as $v => $voter) {
                 if (($i + $v) % 3 === 0) {
-                    PostVote::create([
-                        'post_id' => $post->id,
-                        'user_id' => $voter->id,
-                        'value' => (($i + $v) % 7 === 0) ? -1 : 1,
-                    ]);
+                    PostVote::firstOrCreate(
+                        ['post_id' => $post->id, 'user_id' => $voter->id],
+                        ['value' => (($i + $v) % 7 === 0) ? -1 : 1],
+                    );
                 }
             }
         }
