@@ -14,7 +14,7 @@ class IapController extends Controller
     {
         abort_unless($game->developer_id === auth()->user()->developer->id, 403);
 
-        $game->iaps()->create($request->validated());
+        $game->iaps()->create($this->validatedPayload($request));
 
         return back()->with('success', 'IAP added.');
     }
@@ -23,8 +23,24 @@ class IapController extends Controller
     {
         abort_unless($iap->game->developer_id === auth()->user()->developer->id, 403);
 
-        $iap->update($request->validated());
+        $iap->update($this->validatedPayload($request));
 
         return back()->with('success', 'IAP updated.');
+    }
+
+    /**
+     * Normalize boolean flags from form/API payloads so PostgreSQL binds them as booleans.
+     *
+     * @return array<string, mixed>
+     */
+    private function validatedPayload(IapRequest $request): array
+    {
+        $data = $request->validated();
+
+        if (array_key_exists('is_active', $data)) {
+            $data['is_active'] = $request->boolean('is_active');
+        }
+
+        return $data;
     }
 }
