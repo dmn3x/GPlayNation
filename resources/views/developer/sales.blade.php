@@ -1,6 +1,18 @@
 <x-portal-layout title="Sales" section="developer">
-    <h1 class="text-2xl font-bold tracking-tight text-white">Sales</h1>
-    <p class="mt-1 text-sm text-white/50">View and manage your sales performance.</p>
+    <div class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+            <h1 class="text-2xl font-bold tracking-tight text-white">Sales</h1>
+            <p class="mt-1 text-sm text-white/50">View and manage your sales performance.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+            <a href="{{ route('dev.sales.export', array_filter(['month' => $month, 'game_id' => $gameId, 'type' => 'sales'])) }}" class="btn-ghost px-3.5 py-2 text-sm">
+                <x-icon name="download" class="h-4 w-4" /> Download Sales Report
+            </a>
+            <a href="{{ route('dev.sales.export', array_filter(['month' => $month, 'game_id' => $gameId, 'type' => 'revenue'])) }}" class="btn-primary px-3.5 py-2 text-sm">
+                <x-icon name="download" class="h-4 w-4" /> Download Revenue Report
+            </a>
+        </div>
+    </div>
 
     <form method="GET" action="{{ route('dev.sales.index') }}" class="mt-6 flex flex-wrap items-end gap-3">
         <label class="flex flex-col gap-1 text-sm text-subtle">Month
@@ -46,7 +58,7 @@
     <x-area-chart :points="$series" class="mt-3" />
 
     <h2 class="section-heading mt-6">Transactions</h2>
-    <div class="card mt-3 overflow-x-auto">
+    <div class="card mt-3 overflow-x-auto" tabindex="0" role="region" aria-label="Sales transactions">
         @if ($rows->isEmpty())
             <p class="p-5 text-subtle">No sales in this period.</p>
         @else

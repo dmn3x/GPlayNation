@@ -67,4 +67,31 @@ class DevSalesTest extends TestCase
 
         $this->actingAs($dev)->get('/dev/sales')->assertDontSee('Rp 999.000');
     }
+
+    public function test_developer_can_export_sales_and_revenue_csv(): void // TC-PL-006, TC-PL-007
+    {
+        $dev = User::factory()->verifiedDeveloper()->create();
+        $game = Game::factory()->for($dev->developer)->published()->create(['name' => '=EvilGame']);
+        $trx = $this->settledSale($game, '100000.00', '2026-03-15 10:00:00');
+        Download::factory()->count(2)->create(['game_id' => $game->id, 'created_at' => '2026-03-15 10:00:00']);
+
+        $sales = $this->actingAs($dev)->get('/dev/sales/export?month=2026-03&type=sales')
+            ->assertOk()
+            ->assertHeader('content-type', 'text/csv; charset=UTF-8');
+
+        $salesCsv = $sales->streamedContent();
+        $this->assertStringContainsString($trx->order_id, $salesCsv);
+        $this->assertStringContainsString("'=EvilGame", $salesCsv);
+        $this->assertStringContainsString('100000.00', $salesCsv);
+
+        $revenue = $this->actingAs($dev)->get('/dev/sales/export?month=2026-03&type=revenue')
+            ->assertOk()
+            ->assertHeader('content-type', 'text/csv; charset=UTF-8');
+
+        $revenueCsv = $revenue->streamedContent();
+        $this->assertStringContainsString('Gross Revenue', $revenueCsv);
+        $this->assertStringContainsString('Platform Fee / Commission', $revenueCsv);
+        $this->assertStringContainsString('Net Revenue', $revenueCsv);
+        $this->assertStringContainsString('80000.00', $revenueCsv);
+    }
 }

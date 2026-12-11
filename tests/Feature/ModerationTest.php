@@ -65,4 +65,19 @@ class ModerationTest extends TestCase
             ->assertOk()
             ->assertSee('Detail Render Check');
     }
+
+    public function test_admin_can_export_moderation_csv(): void
+    {
+        $admin = User::factory()->admin()->create();
+        Game::factory()->create(['status' => GameStatus::PendingReview, 'name' => 'Export Pending Game']);
+        Game::factory()->published()->create(['name' => 'Export Live Game']);
+
+        $res = $this->actingAs($admin)->get('/admin/moderation/export?tab=menunggu')
+            ->assertOk()
+            ->assertHeader('content-type', 'text/csv; charset=UTF-8');
+
+        $csv = $res->streamedContent();
+        $this->assertStringContainsString('Export Pending Game', $csv);
+        $this->assertStringNotContainsString('Export Live Game', $csv);
+    }
 }

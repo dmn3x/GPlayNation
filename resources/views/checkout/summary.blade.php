@@ -52,12 +52,19 @@
                     @endif
                     <div class="min-w-0">
                         <p class="truncate text-[14px] font-semibold text-white">{{ $itemName }}</p>
-                        <p class="text-[12px] text-white/60">Windows · Standard Edition</p>
+                        <p class="text-[12px] text-white/60">{{ $trx->iap ? (($trx->game?->name ?? 'Game').' · In-App Purchase') : 'Windows · Standard Edition' }}</p>
                     </div>
                 </div>
 
                 <dl class="mt-4 space-y-2 border-t border-[#222224] pt-4 text-[13px]">
-                    <div class="flex justify-between"><dt class="text-[12px] text-white/60">Harga game</dt><dd class="font-semibold text-white">{{ \App\Support\Money::format($trx->game?->price ?? $trx->total) }}</dd></div>
+                    @if ($trx->iap)
+                        <div class="flex justify-between"><dt class="text-[12px] text-white/60">Harga item</dt><dd class="font-semibold text-white">{{ \App\Support\Money::format($trx->iap->price) }}</dd></div>
+                    @else
+                        <div class="flex justify-between"><dt class="text-[12px] text-white/60">Harga game</dt><dd class="font-semibold text-white">{{ \App\Support\Money::format($trx->game?->price ?? $trx->total) }}</dd></div>
+                        @if ($trx->game && bccomp((string) $trx->game->price, (string) $trx->total, 2) > 0)
+                            <div class="flex justify-between"><dt class="text-[12px] text-white/60">Diskon</dt><dd class="font-semibold text-[#30D158]">-{{ \App\Support\Money::format(bcsub((string) $trx->game->price, (string) $trx->total, 2)) }}</dd></div>
+                        @endif
+                    @endif
                     <div class="flex justify-between"><dt class="text-[12px] text-white/60">Biaya layanan</dt><dd class="font-semibold text-white">{{ \App\Support\Money::format(0) }}</dd></div>
                     <div class="flex justify-between border-t border-[#222224] pt-3"><dt class="text-[14px] text-white/60">Total pembayaran</dt><dd class="text-[18px] font-bold text-white">{{ \App\Support\Money::format($trx->total) }}</dd></div>
                 </dl>

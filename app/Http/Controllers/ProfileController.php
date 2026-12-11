@@ -12,7 +12,7 @@ class ProfileController extends Controller
 {
     public function show(): View // SRS 4.1
     {
-        $user = auth()->user()->load(['libraries.game', 'wishlists.game', 'iapOwnerships.iap']);
+        $user = auth()->user()->load(['libraries.game', 'wishlists.game', 'iapOwnerships.iap.game']);
 
         return view('storefront.profile', [
             'user' => $user,

@@ -6,8 +6,11 @@ use App\Enums\GameStatus;
 use App\Enums\LibrarySource;
 use App\Models\Download;
 use App\Models\Game;
+use App\Models\Iap;
+use App\Models\IapOwnership;
 use App\Models\Library;
 use App\Models\Promotion;
+use App\Models\Tag;
 use App\Models\User;
 use App\Models\Wishlist;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -172,5 +175,45 @@ class StorefrontTest extends TestCase
         $this->actingAs($user)->from('/store')->post("/wishlist/{$game->id}")
             ->assertRedirect('/store')
             ->assertSessionHas('success');
+    }
+
+    public function test_store_always_shows_search_bar_and_tag_filter(): void
+    {
+        $tag = Tag::factory()->create(['name' => 'horor']);
+        $tagged = Game::factory()->published()->create(['name' => 'Desa Gelap']);
+        $tagged->tags()->attach($tag);
+        $other = Game::factory()->published()->create(['name' => 'Balap Kota']);
+
+        $this->get('/store')
+            ->assertOk()
+            ->assertSee('id="store-search"', false)
+            ->assertSee('Search games, genres…', false)
+            ->assertSee('#horor');
+
+        $this->get('/store?tag=horor')
+            ->assertOk()
+            ->assertSee('Desa Gelap')
+            ->assertDontSee('Balap Kota');
+    }
+
+    public function test_game_detail_shows_trailer_and_owned_iap_badge(): void
+    {
+        $user = User::factory()->create();
+        $game = Game::factory()->published()->create([
+            'price' => '50000.00',
+            'trailer_url' => 'https://example.com/trailer-video',
+        ]);
+        $ownedIap = Iap::factory()->for($game)->create(['name' => '100 Gems']);
+        $availableIap = Iap::factory()->for($game)->create(['name' => 'Starter Pack']);
+        Library::factory()->create(['user_id' => $user->id, 'game_id' => $game->id]);
+        IapOwnership::factory()->create(['user_id' => $user->id, 'iap_id' => $ownedIap->id]);
+
+        $this->actingAs($user)->get("/store/{$game->slug}")
+            ->assertOk()
+            ->assertSee('https://example.com/trailer-video', false)
+            ->assertSee('Watch Trailer')
+            ->assertSee('100 Gems')
+            ->assertSee('Owned')
+            ->assertSee('Starter Pack');
     }
 }

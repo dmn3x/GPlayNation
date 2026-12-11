@@ -121,4 +121,21 @@ class CheckoutTest extends TestCase
         $this->actingAs($other)->post("/checkout/{$trx->order_id}/pay", ['agreement' => 'on'])->assertForbidden();
         $this->actingAs($other)->post("/gateway/{$trx->order_id}/complete", ['method' => 'e_wallet', 'outcome' => 'settlement'])->assertForbidden();
     }
+
+    public function test_iap_checkout_summary_displays_iap_price_not_base_game_price(): void
+    {
+        $user = User::factory()->create();
+        $game = Game::factory()->published()->create(['name' => 'Base Game', 'price' => '120000.00']);
+        $iap = Iap::factory()->for($game)->create(['name' => '100 Gems', 'price' => '15000.00']);
+        Library::factory()->create(['user_id' => $user->id, 'game_id' => $game->id]);
+
+        $this->actingAs($user)->post("/checkout/iap/{$iap->id}")->assertRedirect();
+        $trx = Transaksi::sole();
+
+        $this->actingAs($user)->get(route('checkout.summary', $trx->order_id))
+            ->assertOk()
+            ->assertSee('Harga item')
+            ->assertSee('Rp 15.000')
+            ->assertDontSee('Rp 120.000');
+    }
 }

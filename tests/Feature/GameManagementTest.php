@@ -174,4 +174,72 @@ class GameManagementTest extends TestCase
         $this->assertNull($fresh->trailer_url);
         $this->assertSame(GameStatus::PendingReview, $fresh->status);
     }
+
+    public function test_edit_rejects_screenshots_exceeding_five_total(): void // TC-MG-023
+    {
+        Storage::fake('public');
+        $dev = $this->dev();
+        $game = Game::factory()->for($dev->developer)->published()->create();
+        $game->screenshots()->createMany([
+            ['path' => 'screenshots/existing-1.jpg', 'sort' => 0],
+            ['path' => 'screenshots/existing-2.jpg', 'sort' => 1],
+        ]);
+
+        $this->actingAs($dev)->from("/dev/games/{$game->id}/edit")->put("/dev/games/{$game->id}", [
+            'name' => $game->name,
+            'description' => $game->description,
+            'genre' => $game->genre,
+            'price' => $game->price,
+            'screenshots' => [
+                UploadedFile::fake()->image('s1.jpg'),
+                UploadedFile::fake()->image('s2.jpg'),
+                UploadedFile::fake()->image('s3.jpg'),
+                UploadedFile::fake()->image('s4.jpg'),
+            ],
+        ])->assertSessionHasErrors('screenshots');
+
+        $this->assertSame(2, $game->screenshots()->count());
+    }
+
+    public function test_edit_can_remove_existing_screenshots_and_stay_within_five(): void
+    {
+        Storage::fake('public');
+        Storage::disk('public')->put('screenshots/old-1.jpg', 'img');
+        Storage::disk('public')->put('screenshots/old-2.jpg', 'img');
+
+        $dev = $this->dev();
+        $game = Game::factory()->for($dev->developer)->published()->create();
+        $shot1 = $game->screenshots()->create(['path' => 'screenshots/old-1.jpg', 'sort' => 0]);
+        $game->screenshots()->create(['path' => 'screenshots/old-2.jpg', 'sort' => 1]);
+
+        $this->actingAs($dev)->put("/dev/games/{$game->id}", [
+            'name' => $game->name,
+            'description' => $game->description,
+            'genre' => $game->genre,
+            'price' => $game->price,
+            'remove_screenshots' => [$shot1->id],
+            'screenshots' => [
+                UploadedFile::fake()->image('n1.jpg'),
+                UploadedFile::fake()->image('n2.jpg'),
+                UploadedFile::fake()->image('n3.jpg'),
+                UploadedFile::fake()->image('n4.jpg'),
+            ],
+        ])->assertRedirect(route('dev.games.index'));
+
+        $this->assertSame(5, $game->screenshots()->count());
+        Storage::disk('public')->assertMissing('screenshots/old-1.jpg');
+        Storage::disk('public')->assertExists('screenshots/old-2.jpg');
+    }
+
+    public function test_edit_page_renders_add_iap_form(): void // TC-MG-029
+    {
+        $dev = $this->dev();
+        $game = Game::factory()->for($dev->developer)->published()->create();
+
+        $this->actingAs($dev)->get("/dev/games/{$game->id}/edit")
+            ->assertOk()
+            ->assertSee('Add In-App Purchase')
+            ->assertSee("/dev/games/{$game->id}/iaps", false)
+            ->assertSee('Add IAP');
+    }
 }

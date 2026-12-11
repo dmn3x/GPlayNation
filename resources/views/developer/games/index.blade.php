@@ -45,7 +45,7 @@
                 <a href="{{ route('dev.games.create') }}" class="mt-4 inline-flex h-10 items-center rounded-2xl bg-[#1D4ED8] px-4 text-sm font-medium text-white transition hover:brightness-110">Add New Game</a>
             </div>
         @else
-            <div class="overflow-x-auto">
+            <div class="overflow-x-auto" tabindex="0" role="region" aria-label="Manage games">
             <table class="w-full min-w-[720px] text-left">
                 <thead>
                     <tr class="h-11 border-y border-[#222224] bg-white/[0.03] text-xs font-medium uppercase tracking-wide text-white/60">
@@ -85,7 +85,7 @@
                             <td class="px-4">
                                 <div class="flex items-center justify-end gap-2">
                                     <a href="{{ route('dev.games.edit', $game) }}" class="flex h-[30px] items-center whitespace-nowrap rounded-xl border border-[#222224] px-3 text-xs font-medium text-white transition hover:bg-white/5">Edit Details</a>
-                                    <a href="{{ route('dev.games.edit', $game) }}" class="flex h-[30px] items-center whitespace-nowrap rounded-xl border border-[#222224] px-3 text-xs font-medium text-white transition hover:bg-white/5">Update Build</a>
+                                    <a href="{{ route('dev.games.edit', $game) }}#build" class="flex h-[30px] items-center whitespace-nowrap rounded-xl border border-[#222224] px-3 text-xs font-medium text-white transition hover:bg-white/5">Update Build</a>
                                     @if (in_array($game->status, [\App\Enums\GameStatus::Published, \App\Enums\GameStatus::Archived]))
                                         <form method="POST" action="{{ route('dev.games.archive', $game) }}">
                                             @csrf

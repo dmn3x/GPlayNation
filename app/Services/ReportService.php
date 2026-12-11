@@ -11,6 +11,7 @@ use App\Support\Sql;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
 class ReportService
@@ -64,22 +65,77 @@ class ReportService
         ])->all();
     }
 
-    public function adminTransactions(array $filters): LengthAwarePaginator // SRS 3.1.5.3
+    public function developerExportRows(Developer $dev, CarbonInterface $month, ?int $gameId): Collection
+    {
+        return $this->settledQuery($dev, $month, $gameId)
+            ->with('game', 'iap', 'user', 'pembayaran', 'komisiTransaksi')
+            ->latest('id')
+            ->get();
+    }
+
+    public function developerRevenueByGame(Developer $dev, CarbonInterface $month, ?int $gameId): Collection
+    {
+        return $this->developerExportRows($dev, $month, $gameId)
+            ->groupBy(fn (Transaksi $trx) => $trx->game?->name ?? 'Unknown game')
+            ->map(fn (Collection $rows, string $gameName) => [
+                'game' => $gameName,
+                'units' => $rows->count(),
+                'gross' => $this->sumDecimal($rows->map(fn (Transaksi $r) => (string) $r->total)),
+                'commission' => $this->sumDecimal($rows->map(fn (Transaksi $r) => (string) ($r->komisiTransaksi->amount ?? '0'))),
+                'net' => $this->sumDecimal($rows->map(fn (Transaksi $r) => (string) ($r->komisiTransaksi->developer_amount ?? '0'))),
+            ])
+            ->values();
+    }
+
+    /**
+     * @param  array{status?: ?string, month?: ?string, q?: ?string}  $filters
+     */
+    public function adminTransactionsQuery(array $filters): Builder
     {
         $month = $filters['month'] ?? null; // 'Y-m' or null
+        $q = is_string($filters['q'] ?? null) ? trim($filters['q']) : '';
 
-        return Transaksi::with('user', 'game', 'pembayaran')
-            ->when($filters['status'] ?? null, fn ($q, $s) => $q->where('status', $s))
-            ->when($month, function ($q) use ($month) {
+        return Transaksi::query()
+            ->when($filters['status'] ?? null, fn (Builder $query, string $s) => $query->where('status', $s))
+            ->when($month, function (Builder $query) use ($month): void {
                 $m = Carbon::parse($month.'-01'); // never createFromFormat('Y-m') — fills with current day/time
-                $q->where(function ($qq) use ($m) {
-                    $qq->whereHas('pembayaran', fn ($p) => $p->whereBetween('paid_at', [$m->copy()->startOfMonth(), $m->copy()->endOfMonth()]))
-                        ->orWhere(fn ($n) => $n->where('status', '!=', 'success')->whereBetween('transaksis.created_at', [$m->copy()->startOfMonth(), $m->copy()->endOfMonth()]));
+                $query->where(function (Builder $qq) use ($m): void {
+                    $qq->whereHas('pembayaran', fn (Builder $p) => $p->whereBetween('paid_at', [$m->copy()->startOfMonth(), $m->copy()->endOfMonth()]))
+                        ->orWhere(fn (Builder $n) => $n->where('status', '!=', 'success')->whereBetween('transaksis.created_at', [$m->copy()->startOfMonth(), $m->copy()->endOfMonth()]));
                 });
             })
+            ->when($q !== '', function (Builder $query) use ($q): void {
+                $query->where(function (Builder $sub) use ($q): void {
+                    Sql::whereContains($sub, 'transaksis.order_id', $q)
+                        ->orWhereHas('user', function (Builder $u) use ($q): void {
+                            Sql::whereContains($u, 'name', $q);
+                            Sql::orWhereContains($u, 'email', $q);
+                        })
+                        ->orWhereHas('game', fn (Builder $g) => Sql::whereContains($g, 'name', $q));
+                });
+            });
+    }
+
+    public function adminTransactions(array $filters): LengthAwarePaginator // SRS 3.1.5.3
+    {
+        return $this->adminTransactionsQuery($filters)
+            ->with('user', 'game', 'iap', 'pembayaran')
             ->latest('id')
             ->paginate(20)
             ->withQueryString();
+    }
+
+    public function adminTransactionsTotal(array $filters): string
+    {
+        return (string) $this->adminTransactionsQuery($filters)->sum('total');
+    }
+
+    public function adminTransactionsForExport(array $filters): Collection
+    {
+        return $this->adminTransactionsQuery($filters)
+            ->with('user', 'game.developer', 'iap', 'pembayaran', 'komisiTransaksi')
+            ->latest('id')
+            ->get();
     }
 
     public function adminCommission(CarbonInterface $month): Collection // SRS 3.1.5.4 — per developer
@@ -94,5 +150,18 @@ class ReportService
                 'net' => (string) $rows->sum(fn ($r) => (float) $r->developer_amount),
                 'count' => $rows->count(),
             ]);
+    }
+
+    /**
+     * @param  iterable<int, string>  $values
+     */
+    private function sumDecimal(iterable $values): string
+    {
+        $total = '0.00';
+        foreach ($values as $value) {
+            $total = bcadd($total, $value, 2);
+        }
+
+        return $total;
     }
 }

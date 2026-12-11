@@ -52,7 +52,7 @@
                     </div>
                     <div class="flex flex-wrap shrink-0 items-center gap-2">
                         <a href="{{ route('dev.games.edit', $game) }}" class="flex h-[30px] items-center rounded-xl border border-[#222224] px-3 text-xs font-medium text-white transition hover:bg-white/5">Edit Details</a>
-                        <a href="{{ route('dev.games.edit', $game) }}" class="flex h-[30px] items-center rounded-xl border border-[#222224] px-3 text-xs font-medium text-white transition hover:bg-white/5">Update Build</a>
+                        <a href="{{ route('dev.games.edit', $game) }}#build" class="flex h-[30px] items-center rounded-xl border border-[#222224] px-3 text-xs font-medium text-white transition hover:bg-white/5">Update Build</a>
                         <form method="POST" action="{{ route('dev.games.archive', $game) }}">
                             @csrf
                             <button class="flex h-[30px] items-center rounded-xl border border-[#222224] px-3 text-xs font-medium text-[#FF6467] transition hover:bg-white/5">Archive</button>

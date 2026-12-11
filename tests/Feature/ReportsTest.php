@@ -73,4 +73,64 @@ class ReportsTest extends TestCase
         $this->actingAs($admin)->get('/admin/reports?tab=transactions&month=2020-01')
             ->assertSee('No transactions found');
     }
+
+    public function test_admin_transaction_report_supports_search_and_updates_total(): void // TC-PL-010
+    {
+        $admin = User::factory()->admin()->create();
+        $buyer = User::factory()->create(['name' => 'Andi Buyer', 'email' => 'andi.buyer@example.com']);
+        $other = User::factory()->create(['name' => 'Other User']);
+        $game = Game::factory()->published()->create(['name' => 'Nusantara Quest']);
+
+        $match = Transaksi::factory()->create([
+            'order_id' => 'GPN-20260301-MATCH1',
+            'user_id' => $buyer->id,
+            'game_id' => $game->id,
+            'total' => '55000.00',
+            'status' => 'success',
+        ]);
+        Pembayaran::factory()->create(['transaksi_id' => $match->id, 'paid_at' => '2026-03-10 10:00:00']);
+
+        $miss = Transaksi::factory()->create([
+            'order_id' => 'GPN-20260301-OTHER2',
+            'user_id' => $other->id,
+            'game_id' => $game->id,
+            'total' => '88000.00',
+            'status' => 'success',
+        ]);
+        Pembayaran::factory()->create(['transaksi_id' => $miss->id, 'paid_at' => '2026-03-10 10:00:00']);
+
+        $this->actingAs($admin)->get('/admin/reports?tab=transactions&q=MATCH1')
+            ->assertOk()
+            ->assertSee('GPN-20260301-MATCH1')
+            ->assertSee('Rp 55.000')
+            ->assertDontSee('GPN-20260301-OTHER2')
+            ->assertDontSee('Rp 88.000');
+
+        $this->actingAs($admin)->get('/admin/reports?tab=transactions&q=Andi%20Buyer')
+            ->assertOk()
+            ->assertSee('GPN-20260301-MATCH1')
+            ->assertDontSee('GPN-20260301-OTHER2');
+    }
+
+    public function test_admin_can_export_transactions_and_commission_csv(): void // TC-PL-008
+    {
+        $admin = User::factory()->admin()->create();
+        $dev = User::factory()->verifiedDeveloper()->create();
+        $game = Game::factory()->for($dev->developer)->published()->create();
+        $trx = $this->settledAt($game, '100000.00', '2026-03-15 12:00:00');
+
+        $txExport = $this->actingAs($admin)->get('/admin/reports/export?tab=transactions&month=2026-03')
+            ->assertOk()
+            ->assertHeader('content-type', 'text/csv; charset=UTF-8');
+
+        $this->assertStringContainsString($trx->order_id, $txExport->streamedContent());
+
+        $commExport = $this->actingAs($admin)->get('/admin/reports/export?tab=commission&month=2026-03')
+            ->assertOk()
+            ->assertHeader('content-type', 'text/csv; charset=UTF-8');
+
+        $commCsv = $commExport->streamedContent();
+        $this->assertStringContainsString($dev->developer->studio_name, $commCsv);
+        $this->assertStringContainsString('20000.00', $commCsv);
+    }
 }

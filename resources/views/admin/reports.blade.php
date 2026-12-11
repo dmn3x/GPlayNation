@@ -10,20 +10,25 @@
     </div>
 
     @if ($tab === 'commission')
-        <form method="GET" action="{{ route('admin.reports.index') }}" class="mt-4 flex flex-wrap items-end gap-3">
-            <input type="hidden" name="tab" value="commission">
-            <label class="flex flex-col gap-1 text-sm text-subtle">Month
-                <input type="month" name="month" value="{{ $month }}" class="input w-auto">
-            </label>
-            <button class="btn-primary">Apply</button>
-        </form>
+        <div class="mt-4 flex flex-wrap items-end justify-between gap-3">
+            <form method="GET" action="{{ route('admin.reports.index') }}" class="flex flex-wrap items-end gap-3">
+                <input type="hidden" name="tab" value="commission">
+                <label class="flex flex-col gap-1 text-sm text-subtle">Month
+                    <input type="month" name="month" value="{{ $month }}" class="input w-auto">
+                </label>
+                <button type="submit" class="btn-primary">Apply</button>
+            </form>
+            <a href="{{ route('admin.reports.export', array_filter(['tab' => 'commission', 'month' => $month])) }}" class="btn-ghost px-3.5 py-2 text-sm">
+                <x-icon name="download" class="h-4 w-4" /> Export Commission
+            </a>
+        </div>
         @error('month')<p class="mt-2 text-sm text-danger">{{ $message }}</p>@enderror
 
-        <div class="card mt-4 overflow-hidden">
+        <div class="card mt-4 overflow-x-auto" tabindex="0" role="region" aria-label="Platform commission report">
             @if ($commission->isEmpty())
                 <p class="p-5 text-subtle">No commission data</p>
             @else
-                <table class="w-full text-left text-[15px]">
+                <table class="w-full min-w-[640px] text-left text-[15px]">
                     <thead>
                         <tr class="h-[33px] border-b border-[#222224] text-[11px] font-medium uppercase text-white/50">
                             <th class="px-4 font-medium">Studio</th>
@@ -48,29 +53,43 @@
             @endif
         </div>
     @else
-        <form method="GET" action="{{ route('admin.reports.index') }}" class="mt-4 flex flex-wrap items-end gap-3">
-            <input type="hidden" name="tab" value="transactions">
-            <label class="flex flex-col gap-1 text-sm text-subtle">Month
-                <input type="month" name="month" value="{{ $month }}" class="input w-auto">
-            </label>
-            <label class="flex flex-col gap-1 text-sm text-subtle">Status
-                <select name="status" class="input w-auto">
-                    <option value="">All statuses</option>
-                    @foreach (['pending', 'success', 'failed', 'expired'] as $s)
-                        <option value="{{ $s }}" @selected($status === $s)>{{ ucfirst($s) }}</option>
-                    @endforeach
-                </select>
-            </label>
-            <button class="btn-primary">Apply</button>
-        </form>
+        <div class="mt-4 flex flex-wrap items-end justify-between gap-3">
+            <search>
+                <form method="GET" action="{{ route('admin.reports.index') }}" class="flex flex-wrap items-end gap-3">
+                    <input type="hidden" name="tab" value="transactions">
+                    <label class="flex flex-col gap-1 text-sm text-subtle">Search
+                        <input type="search" name="q" value="{{ $q }}" placeholder="Order ID, buyer, or game…" enterkeyhint="search" autocorrect="off" autocapitalize="none" spellcheck="false" class="input w-64">
+                    </label>
+                    <label class="flex flex-col gap-1 text-sm text-subtle">Month
+                        <input type="month" name="month" value="{{ $month }}" class="input w-auto">
+                    </label>
+                    <label class="flex flex-col gap-1 text-sm text-subtle">Status
+                        <select name="status" class="input w-auto">
+                            <option value="">All statuses</option>
+                            @foreach (['pending', 'success', 'failed', 'expired'] as $s)
+                                <option value="{{ $s }}" @selected($status === $s)>{{ ucfirst($s) }}</option>
+                            @endforeach
+                        </select>
+                    </label>
+                    <button type="submit" class="btn-primary">Apply</button>
+                    @if ($month || $status || $q)
+                        <a href="{{ route('admin.reports.index', ['tab' => 'transactions']) }}" class="btn-ghost px-3.5 py-2 text-sm">Reset</a>
+                    @endif
+                </form>
+            </search>
+            <a href="{{ route('admin.reports.export', array_filter(['tab' => 'transactions', 'month' => $month, 'status' => $status, 'q' => $q])) }}" class="btn-ghost px-3.5 py-2 text-sm">
+                <x-icon name="download" class="h-4 w-4" /> Export Transactions
+            </a>
+        </div>
+        @error('q')<p class="mt-2 text-sm text-danger">{{ $message }}</p>@enderror
         @error('month')<p class="mt-2 text-sm text-danger">{{ $message }}</p>@enderror
         @error('status')<p class="mt-2 text-sm text-danger">{{ $message }}</p>@enderror
 
-        <div class="card mt-4 overflow-hidden">
+        <div class="card mt-4 overflow-x-auto" tabindex="0" role="region" aria-label="Platform transactions report">
             @if ($transactions->isEmpty())
                 <p class="p-5 text-subtle">No transactions found</p>
             @else
-                <table class="w-full text-left text-[15px]">
+                <table class="w-full min-w-[720px] text-left text-[15px]">
                     <thead>
                         <tr class="h-[33px] border-b border-[#222224] text-[11px] font-medium uppercase text-white/50">
                             <th class="px-4 font-medium">Order</th>

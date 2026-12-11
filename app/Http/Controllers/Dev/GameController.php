@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Dev\GameStoreRequest;
 use App\Http\Requests\Dev\GameUpdateRequest;
 use App\Models\Game;
+use App\Models\Transaksi;
 use App\Support\Media;
 use App\Support\Sql;
 use Illuminate\Http\RedirectResponse;
@@ -28,7 +29,7 @@ class GameController extends Controller
         $stats = [
             'total' => $developer->games()->count(),
             'units' => (int) $developer->games()->withCount('transaksis')->get()->sum('transaksis_count'),
-            'revenue' => (float) \App\Models\Transaksi::whereIn('game_id', $developer->games()->pluck('id'))->where('status', 'success')->sum('total'),
+            'revenue' => (float) Transaksi::whereIn('game_id', $developer->games()->pluck('id'))->where('status', 'success')->sum('total'),
         ];
 
         return view('developer.games.index', compact('games', 'stats'));
@@ -74,14 +75,28 @@ class GameController extends Controller
         abort_unless($game->developer_id === auth()->user()->developer->id, 403);
         $data = $request->validated();
 
+        $removeIds = array_values(array_unique(array_map('intval', (array) ($data['remove_screenshots'] ?? []))));
+        $screenshotsToRemove = $removeIds !== []
+            ? $game->screenshots()->whereIn('id', $removeIds)->get()
+            : collect();
+
         $metadataChanged = $game->name !== $data['name']
             || $game->description !== $data['description']
             || $game->genre !== $data['genre']
             || $game->trailer_url !== (array_key_exists('trailer_url', $data) ? $data['trailer_url'] : $game->trailer_url)
-            || $request->hasFile('cover') || $request->hasFile('file') || $request->hasFile('screenshots');
+            || $request->hasFile('cover')
+            || $request->hasFile('file')
+            || $request->hasFile('screenshots')
+            || $screenshotsToRemove->isNotEmpty();
 
-        DB::transaction(function () use ($request, $game, $data, $metadataChanged) {
-            $updates = Arr::only($data, ['name', 'description', 'genre']) + ['price' => $data['price'], 'trailer_url' => array_key_exists('trailer_url', $data) ? $data['trailer_url'] : $game->trailer_url];
+        $oldCover = null;
+        $oldFile = null;
+
+        DB::transaction(function () use ($request, $game, $data, $metadataChanged, $screenshotsToRemove, &$oldCover, &$oldFile): void {
+            $updates = Arr::only($data, ['name', 'description', 'genre']) + [
+                'price' => $data['price'],
+                'trailer_url' => array_key_exists('trailer_url', $data) ? $data['trailer_url'] : $game->trailer_url,
+            ];
             if ($request->hasFile('cover')) {
                 $oldCover = $game->cover_path;
                 $updates['cover_path'] = Media::store($request->file('cover'), 'covers');
@@ -94,16 +109,29 @@ class GameController extends Controller
                 $updates['status'] = GameStatus::PendingReview;
             }
             $game->update($updates);
+
+            if ($screenshotsToRemove->isNotEmpty()) {
+                $game->screenshots()->whereIn('id', $screenshotsToRemove->pluck('id'))->delete();
+            }
+
+            $nextSort = (int) ($game->screenshots()->max('sort') ?? -1) + 1;
             foreach ($request->file('screenshots', []) as $i => $shot) {
-                $game->screenshots()->create(['path' => Media::store($shot, 'screenshots'), 'sort' => $game->screenshots()->max('sort') + 1 + $i]);
-            }
-            if (isset($oldCover) && $oldCover !== $updates['cover_path']) {
-                Media::delete($oldCover);
-            }
-            if (isset($oldFile) && $oldFile !== $updates['file_path']) {
-                Media::delete($oldFile);
+                $game->screenshots()->create([
+                    'path' => Media::store($shot, 'screenshots'),
+                    'sort' => $nextSort + $i,
+                ]);
             }
         });
+
+        if ($oldCover !== null && $oldCover !== $game->cover_path) {
+            Media::delete($oldCover);
+        }
+        if ($oldFile !== null && $oldFile !== $game->file_path) {
+            Media::delete($oldFile);
+        }
+        foreach ($screenshotsToRemove as $shot) {
+            Media::delete($shot->path);
+        }
 
         $message = $metadataChanged && $game->fresh()->status === GameStatus::PendingReview
             ? 'Changes submitted for re-review.' : 'Game updated.';

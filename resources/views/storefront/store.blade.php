@@ -9,15 +9,25 @@
 <body class="min-h-screen bg-bg text-fg font-sans antialiased">
     <div class="flex flex-col lg:flex-row">
         <aside class="hidden w-[224px] shrink-0 border-r border-[#222224] bg-bg p-4 lg:sticky lg:top-0 lg:block lg:h-screen">
-            <div class="mb-6 flex items-center gap-2 p-1">
-                <x-icon name="tags" class="h-4 w-4 text-white/90" />
-                <span class="text-[14px] font-semibold text-white/90">Filters</span>
+            @php
+                $hasFilters = filled(request('q')) || filled(request('genre')) || filled(request('price')) || filled(request('tag'));
+            @endphp
+            <div class="mb-6 flex items-center justify-between gap-2 p-1">
+                <div class="flex items-center gap-2">
+                    <x-icon name="tags" class="h-4 w-4 text-white/90" />
+                    <span class="text-[14px] font-semibold text-white/90">Filters</span>
+                </div>
+                @if ($hasFilters)
+                    <a href="{{ route('store.index', array_filter(['sort' => request('sort')])) }}" class="text-[12px] font-medium text-[#60A5FA] hover:underline">Clear filters</a>
+                @endif
             </div>
 
             <form method="GET" action="{{ route('store.index') }}" id="store-filters">
-                @if (request('sort'))
-                    <input type="hidden" name="sort" value="{{ request('sort') }}">
-                @endif
+                @foreach (['q', 'tag', 'sort'] as $keep)
+                    @if (filled(request($keep)))
+                        <input type="hidden" name="{{ $keep }}" value="{{ request($keep) }}">
+                    @endif
+                @endforeach
                 <div class="rounded-xl border border-[#222224] bg-[#161618] p-4">
                     <div class="mb-3 flex items-center justify-between">
                         <span class="text-[14px] font-medium text-white/80">Categories</span>
@@ -60,12 +70,30 @@
                     </div>
                 </div>
 
-                <div class="mt-4 rounded-xl border border-[#222224] bg-[#161618] p-4">
-                    <div class="flex items-center justify-between">
-                        <span class="text-[14px] font-medium text-white/80">New Releases</span>
-                        <x-icon name="chevron-down" class="h-4 w-4 text-white/50" />
+                @if ($tags->isNotEmpty())
+                    <div class="mt-4 rounded-xl border border-[#222224] bg-[#161618] p-4">
+                        <div class="mb-3 flex items-center justify-between">
+                            <span class="text-[14px] font-medium text-white/80">Tags</span>
+                            <x-icon name="chevron-down" class="h-4 w-4 text-white/50" />
+                        </div>
+                        <div class="flex flex-wrap gap-1.5">
+                            <a href="{{ route('store.index', array_filter(request()->except('tag', 'page'))) }}"
+                               @class([
+                                   'rounded-full border px-2.5 py-1 text-[11px] font-medium transition',
+                                   'border-[#1D4ED8] bg-[#1D4ED8] text-white' => ! filled(request('tag')),
+                                   'border-[#27282A] bg-[#0F0F10] text-white/60 hover:text-white' => filled(request('tag')),
+                               ])>All</a>
+                            @foreach ($tags as $tag)
+                                <a href="{{ route('store.index', array_filter(array_merge(request()->except('tag', 'page'), ['tag' => $tag->name]))) }}"
+                                   @class([
+                                       'rounded-full border px-2.5 py-1 text-[11px] font-medium transition',
+                                       'border-[#1D4ED8] bg-[#1D4ED8] text-white' => request('tag') === $tag->name,
+                                       'border-[#27282A] bg-[#0F0F10] text-white/60 hover:text-white' => request('tag') !== $tag->name,
+                                   ])>#{{ $tag->name }}</a>
+                            @endforeach
+                        </div>
                     </div>
-                </div>
+                @endif
             </form>
 
             <a href="{{ route('home') }}" class="mt-4 flex h-[38px] items-center justify-center gap-3 rounded-xl border border-[#27282A] bg-[#161618] text-[14px] font-medium text-white/60 transition hover:text-white">
@@ -80,9 +108,11 @@
                     <x-icon name="chevron-down" class="h-4 w-4 text-white/50" />
                 </summary>
                 <form method="GET" action="{{ route('store.index') }}" class="space-y-3 border-t border-[#222224] p-4">
-                    @if (request('sort'))
-                        <input type="hidden" name="sort" value="{{ request('sort') }}">
-                    @endif
+                    @foreach (['q', 'tag', 'sort'] as $keep)
+                        @if (filled(request($keep)))
+                            <input type="hidden" name="{{ $keep }}" value="{{ request($keep) }}">
+                        @endif
+                    @endforeach
                     <div>
                         <p class="mb-2 text-[14px] font-medium text-white/80">Categories</p>
                         <div class="flex flex-wrap gap-2">
@@ -113,23 +143,57 @@
                             @endforeach
                         </div>
                     </div>
+                    @if ($tags->isNotEmpty())
+                        <div>
+                            <p class="mb-2 text-[14px] font-medium text-white/80">Tags</p>
+                            <div class="flex flex-wrap gap-2">
+                                <a href="{{ route('store.index', array_filter(request()->except('tag', 'page'))) }}"
+                                   @class([
+                                       'block rounded-full border px-3 py-1.5 text-[12px] font-medium',
+                                       'border-[#1D4ED8] bg-[#1D4ED8] text-white' => ! filled(request('tag')),
+                                       'border-[#27282A] text-white/60' => filled(request('tag')),
+                                   ])>All</a>
+                                @foreach ($tags as $tag)
+                                    <a href="{{ route('store.index', array_filter(array_merge(request()->except('tag', 'page'), ['tag' => $tag->name]))) }}"
+                                       @class([
+                                           'block rounded-full border px-3 py-1.5 text-[12px] font-medium',
+                                           'border-[#1D4ED8] bg-[#1D4ED8] text-white' => request('tag') === $tag->name,
+                                           'border-[#27282A] text-white/60' => request('tag') !== $tag->name,
+                                       ])>#{{ $tag->name }}</a>
+                                @endforeach
+                            </div>
+                        </div>
+                    @endif
+                    @if ($hasFilters)
+                        <div class="pt-1">
+                            <a href="{{ route('store.index', array_filter(['sort' => request('sort')])) }}" class="text-[12px] font-medium text-[#60A5FA] hover:underline">Clear filters</a>
+                        </div>
+                    @endif
                 </form>
             </details>
-            @if (request('q'))
-                <div class="mb-6 rounded-2xl border border-[#222224] bg-[#161618] p-4">
-                    <form action="{{ route('store.index') }}" method="GET" class="flex h-12 items-center gap-3 rounded-2xl border border-[#222224] bg-[#0F0F10] px-4">
-                        @foreach (request()->except('q') as $key => $value)
+
+            <search class="mb-6 block">
+                <div class="rounded-2xl border border-[#222224] bg-[#161618] p-4">
+                    <form action="{{ route('store.index') }}" method="GET" class="flex min-h-12 items-center gap-3 rounded-2xl border border-[#222224] bg-[#0F0F10] px-4 py-1.5">
+                        @foreach (request()->except('q', 'page') as $key => $value)
                             @if (is_string($value) && $value !== '')
                                 <input type="hidden" name="{{ $key }}" value="{{ $value }}">
                             @endif
                         @endforeach
                         <x-icon name="search" class="h-5 w-5 shrink-0 text-white/40" />
-                        <input name="q" value="{{ request('q') }}" placeholder="Search games, genres…" class="w-full bg-transparent text-[14px] text-white placeholder:text-white/50 focus:outline-none">
-                        <kbd class="rounded-md bg-white/10 px-2 py-0.5 text-xs text-white/60">⌘K</kbd>
+                        <label for="store-search" class="sr-only">Search games</label>
+                        <input id="store-search" type="search" name="q" value="{{ request('q') }}" placeholder="Search games, genres…" enterkeyhint="search" autocorrect="off" autocapitalize="none" spellcheck="false" class="w-full bg-transparent text-[14px] text-white placeholder:text-white/50 focus:outline-none">
+                        @if (filled(request('q')))
+                            <a href="{{ route('store.index', array_filter(request()->except('q', 'page'))) }}" class="shrink-0 text-xs font-medium text-white/60 hover:text-white">Clear</a>
+                        @endif
+                        <kbd class="hidden rounded-md bg-white/10 px-2 py-0.5 text-xs text-white/60 sm:inline">⌘K</kbd>
+                        <button type="submit" class="shrink-0 rounded-xl bg-[#1D4ED8] px-3.5 py-1.5 text-[12px] font-medium text-white transition hover:brightness-110">Search</button>
                     </form>
-                    <p class="mt-3 text-[14px] text-white/60">{{ $games->total() }} game{{ $games->total() === 1 ? '' : 's' }} to explore for &ldquo;{{ request('q') }}&rdquo;</p>
+                    @if (filled(request('q')))
+                        <p class="mt-3 text-[14px] text-white/60">{{ $games->total() }} game{{ $games->total() === 1 ? '' : 's' }} to explore for &ldquo;{{ request('q') }}&rdquo;</p>
+                    @endif
                 </div>
-            @endif
+            </search>
             <div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <h1 class="text-[20px] font-bold leading-[28px] text-white md:text-[24px] md:leading-[32px]">Marketplace Home</h1>
                 <form method="GET" action="{{ route('store.index') }}">
@@ -155,6 +219,9 @@
                     <x-icon name="search" class="h-10 w-10 text-white/30" />
                     <h2 class="text-[16px] font-semibold">No games found</h2>
                     <p class="text-sm text-white/60">Try a different search or clear your filters.</p>
+                    @if ($hasFilters)
+                        <a href="{{ route('store.index', array_filter(['sort' => request('sort')])) }}" class="mt-2 rounded-xl bg-[#1D4ED8] px-4 py-2 text-sm font-medium text-white transition hover:brightness-110">Clear filters</a>
+                    @endif
                 </div>
             @else
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -190,6 +257,18 @@
             @endif
         </main>
     </div>
+    <script>
+        document.addEventListener('keydown', function (event) {
+            if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+                var input = document.getElementById('store-search');
+                if (input) {
+                    event.preventDefault();
+                    input.focus();
+                    input.select();
+                }
+            }
+        });
+    </script>
     <x-toasts />
 </body>
 </html>

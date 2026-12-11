@@ -18,6 +18,7 @@
                 <span class="flex h-20 w-20 items-center justify-center rounded-full border-2 border-[#161618] bg-[#222224] text-2xl font-semibold shadow-lg">{{ strtoupper(mb_substr($user->name, 0, 1)) }}</span>
             @endif
             <h1 class="mt-4 text-[20px] font-semibold leading-[28px] text-white">{{ $user->name }}</h1>
+            <p class="mt-1 text-[13px] text-white/50">{{ $user->email }}</p>
 
             <div class="mt-4 flex items-center justify-center gap-4">
                 <div>
@@ -49,6 +50,34 @@
     </nav>
 
     <main class="mx-auto max-w-[1510px] px-4 py-6 md:px-12 md:py-8">
+        @if ($showcased->isNotEmpty())
+            <section id="showcase" class="mb-10 scroll-mt-24">
+                <div class="mb-5 flex items-center justify-between gap-2">
+                    <h2 class="text-[14px] font-medium text-white">Featured Showcase</h2>
+                    <span class="text-[12px] text-white/50">{{ $showcased->count() }} pinned</span>
+                </div>
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    @foreach ($showcased as $featured)
+                        @if ($featured->game)
+                            <div class="card flex items-center gap-4 p-4">
+                                <a href="{{ route('store.show', $featured->game->slug) }}" class="h-16 w-24 shrink-0 overflow-hidden rounded-xl bg-elevated">
+                                    <img src="{{ \App\Support\Media::url($featured->game->cover_path) }}" alt="{{ $featured->game->name }} cover" class="h-full w-full object-cover">
+                                </a>
+                                <div class="min-w-0 flex-1">
+                                    <a href="{{ route('store.show', $featured->game->slug) }}" class="block truncate text-[14px] font-semibold text-white hover:underline">{{ $featured->game->name }}</a>
+                                    <p class="mt-0.5 text-[12px] text-white/50">{{ $featured->game->genre }}</p>
+                                    <div class="mt-2 flex items-center gap-3 text-[12px]">
+                                        <a href="{{ route('store.show', $featured->game->slug) }}" class="font-medium text-[#60A5FA] hover:underline">View</a>
+                                        <a href="{{ route('games.download', $featured->game->slug) }}" class="font-medium text-white/70 hover:text-white">Download</a>
+                                    </div>
+                                </div>
+                            </div>
+                        @endif
+                    @endforeach
+                </div>
+            </section>
+        @endif
+
         <section id="library" class="scroll-mt-24">
             <h2 class="mb-5 text-[14px] font-medium text-white">My Library</h2>
             @if ($user->libraries->isEmpty())
@@ -60,14 +89,32 @@
             @else
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4">
                     @foreach ($user->libraries as $library)
-                        <a href="{{ route('store.show', $library->game->slug) }}" class="group relative block h-[280px] overflow-hidden rounded-2xl border border-[#222224] bg-[#161618] transition hover:border-[#303034] sm:h-[410px]">
-                            <img src="{{ \App\Support\Media::url($library->game->cover_path) }}" alt="{{ $library->game->name }} cover" class="absolute inset-0 h-full w-full object-cover opacity-70 transition duration-300 group-hover:scale-[1.02]">
-                            <div class="absolute inset-0 bg-gradient-to-t from-[#0F0F10] via-transparent to-transparent"></div>
-                            <div class="absolute inset-x-4 bottom-4">
-                                <h3 class="text-[14px] font-semibold text-white">{{ $library->game->name }}</h3>
-                                <p class="mt-0.5 text-[10px] text-white/60">{{ (($library->id * 37) % 60) + 2 }} hours</p>
+                        @if ($library->game)
+                            <div class="group relative h-[280px] overflow-hidden rounded-2xl border border-[#222224] bg-[#161618] transition hover:border-[#303034] sm:h-[410px]">
+                                <a href="{{ route('store.show', $library->game->slug) }}" class="absolute inset-0 block">
+                                    <img src="{{ \App\Support\Media::url($library->game->cover_path) }}" alt="{{ $library->game->name }} cover" class="absolute inset-0 h-full w-full object-cover opacity-70 transition duration-300 group-hover:scale-[1.02]">
+                                    <div class="absolute inset-0 bg-gradient-to-t from-[#0F0F10] via-transparent to-transparent"></div>
+                                    <div class="pointer-events-none absolute inset-x-4 bottom-4 pr-24">
+                                        <h3 class="truncate text-[14px] font-semibold text-white">{{ $library->game->name }}</h3>
+                                        <p class="mt-0.5 text-[10px] text-white/60">{{ (($library->id * 37) % 60) + 2 }} hours</p>
+                                    </div>
+                                </a>
+                                <form method="POST" action="{{ route('profile.showcase', $library) }}" class="absolute right-3 top-3 z-10">
+                                    @csrf
+                                    <button type="submit" aria-pressed="{{ $library->is_showcased ? 'true' : 'false' }}" @class([
+                                        'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium backdrop-blur-md transition',
+                                        'border-[#1D4ED8] bg-[#1D4ED8]/80 text-white hover:bg-[#1D4ED8]' => $library->is_showcased,
+                                        'border-white/15 bg-black/60 text-white/80 hover:bg-black/80 hover:text-white' => ! $library->is_showcased,
+                                    ])>
+                                        <x-icon name="star" class="h-3.5 w-3.5" />
+                                        {{ $library->is_showcased ? 'Showcased' : 'Pin to Showcase' }}
+                                    </button>
+                                </form>
+                                <a href="{{ route('games.download', $library->game->slug) }}" class="absolute bottom-4 right-4 z-10 rounded-xl border border-white/15 bg-black/70 px-3 py-1.5 text-[11px] font-medium text-white backdrop-blur-md transition hover:border-[#1D4ED8] hover:bg-[#1D4ED8]">
+                                    Download
+                                </a>
                             </div>
-                        </a>
+                        @endif
                     @endforeach
                 </div>
             @endif
@@ -75,8 +122,26 @@
 
         <section id="purchased" class="mt-10 scroll-mt-24">
             <h2 class="mb-5 text-[14px] font-medium text-white">Purchased</h2>
-            <div class="rounded-2xl border border-[#27282A] bg-[#161618] px-8 py-10 text-center">
-                <p class="text-[15px] text-white/60">View your receipts and downloads in <a href="{{ route('transactions.index') }}" class="text-[#60A5FA] hover:underline">Transactions</a>.</p>
+            <div class="rounded-2xl border border-[#27282A] bg-[#161618] px-6 py-8">
+                <p class="text-center text-[15px] text-white/60">View your receipts and downloads in <a href="{{ route('transactions.index') }}" class="text-[#60A5FA] hover:underline">Transactions</a>.</p>
+                @if ($user->iapOwnerships->isNotEmpty())
+                    <div class="mt-6 border-t border-[#222224] pt-5">
+                        <h3 class="mb-3 text-[13px] font-semibold uppercase tracking-wide text-white/50">Owned In-App Purchases</h3>
+                        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                            @foreach ($user->iapOwnerships as $own)
+                                @if ($own->iap)
+                                    <div class="flex items-center justify-between gap-3 rounded-xl border border-[#222224] bg-[#0F0F10] px-4 py-3">
+                                        <div class="min-w-0">
+                                            <p class="truncate text-[14px] font-medium text-white">{{ $own->iap->name }}</p>
+                                            <p class="truncate text-[12px] text-white/50">{{ $own->iap->game?->name ?? 'Game' }}</p>
+                                        </div>
+                                        <span class="shrink-0 rounded-full bg-[#1D4ED8]/15 px-2.5 py-0.5 text-[11px] font-medium text-[#60A5FA]">{{ ucfirst($own->iap->type->value) }}</span>
+                                    </div>
+                                @endif
+                            @endforeach
+                        </div>
+                    </div>
+                @endif
             </div>
         </section>
 
@@ -95,16 +160,16 @@
 
         <section id="settings" class="mt-10 scroll-mt-24">
             <h2 class="mb-5 text-[14px] font-medium text-white">Settings</h2>
-            <details class="group rounded-2xl border border-[#27282A] bg-[#161618] p-5">
+            <details id="profile-settings-details" @if ($errors->any()) open @endif class="group rounded-2xl border border-[#27282A] bg-[#161618] p-5">
                 <summary class="cursor-pointer list-none text-[15px] font-medium [&::-webkit-details-marker]:hidden">
                     <span class="group-open:hidden">Edit profile</span><span class="hidden group-open:inline">Close</span>
                 </summary>
-                <form method="POST" action="{{ route('profile.update') }}" enctype="multipart/form-data" class="mt-4 grid gap-4 sm:grid-cols-2">
+                <form id="profile-settings-form" method="POST" action="{{ route('profile.update') }}" enctype="multipart/form-data" class="mt-4 grid gap-4 sm:grid-cols-2">
                     @csrf
                     @method('PUT')
                     <div class="sm:col-span-2">
                         <label for="name" class="mb-2 block text-sm font-medium text-white/60">Display name</label>
-                        <input id="name" name="name" value="{{ old('name', $user->name) }}" class="w-full rounded-[10px] border border-[#222224] bg-[#222224] px-4 py-2.5 text-[16px] focus:border-[#1D4ED8] focus:outline-none" required>
+                        <input id="name" name="name" value="{{ old('name', $user->name) }}" autocomplete="name" class="w-full rounded-[10px] border border-[#222224] bg-[#222224] px-4 py-2.5 text-[16px] focus:border-[#1D4ED8] focus:outline-none" required>
                         @error('name')<p class="mt-1 text-sm text-[#E7000B]">{{ $message }}</p>@enderror
                     </div>
                     <div class="sm:col-span-2">
@@ -129,13 +194,27 @@
                         <input id="current_password" name="current_password" type="password" autocomplete="current-password" class="w-full rounded-[10px] border border-[#222224] bg-[#222224] px-4 py-2.5 text-[16px] focus:border-[#1D4ED8] focus:outline-none">
                         @error('current_password')<p class="mt-1 text-sm text-[#E7000B]">{{ $message }}</p>@enderror
                     </div>
-                    <div class="sm:col-span-2">
-                        <button type="submit" class="rounded-xl bg-[#1D4ED8] px-5 py-2.5 text-[16px] font-medium">Save changes</button>
+                    <div class="flex flex-wrap items-center gap-3 sm:col-span-2">
+                        <button type="submit" class="rounded-xl bg-[#1D4ED8] px-5 py-2.5 text-[16px] font-medium transition hover:brightness-110">Save changes</button>
+                        <button type="button" id="profile-settings-cancel" class="rounded-xl border border-[#27282A] bg-[#222224] px-5 py-2.5 text-[16px] font-medium text-white/80 transition hover:text-white">Cancel</button>
                     </div>
                 </form>
             </details>
         </section>
     </main>
+    <script>
+        (function () {
+            var details = document.getElementById('profile-settings-details');
+            var form = document.getElementById('profile-settings-form');
+            var cancelBtn = document.getElementById('profile-settings-cancel');
+            if (details && form && cancelBtn) {
+                cancelBtn.addEventListener('click', function () {
+                    form.reset();
+                    details.open = false;
+                });
+            }
+        })();
+    </script>
     <x-toasts />
 </body>
 </html>

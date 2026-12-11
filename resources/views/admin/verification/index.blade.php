@@ -9,11 +9,11 @@
         <a href="{{ route('admin.verification.index', ['tab' => 'rejected']) }}" @class(['btn-ghost px-4 py-2 text-sm', 'btn-primary' => $tab === 'rejected'])>Rejected</a>
     </div>
 
-    <div class="card mt-4 overflow-hidden">
+    <div class="card mt-4 overflow-x-auto" tabindex="0" role="region" aria-label="Developer verification queue">
         @if ($developers->isEmpty())
             <p class="p-5 text-subtle">{{ $tab === 'rejected' ? 'No rejected developers.' : 'No pending developers.' }}</p>
         @else
-            <table class="w-full text-left text-[15px]">
+            <table class="w-full min-w-[640px] text-left text-[15px]">
                 <thead>
                     <tr class="border-b border-border text-sm text-faint">
                         <th class="px-4 py-3 font-medium">Name</th>
@@ -44,13 +44,16 @@
                                         <button class="btn-primary px-3 py-1.5 text-sm">Approve</button>
                                     </form>
                                     @if ($tab !== 'rejected')
-                                        <details>
+                                        <details @if ($errors->has('reason') && (int) old('reject_user_id') === $dev->id) open @endif>
                                             <summary class="btn-ghost cursor-pointer px-3 py-1.5 text-sm">Reject</summary>
                                             <form method="POST" action="{{ route('admin.verification.update', $dev) }}" class="mt-2 flex flex-col gap-2">
                                                 @csrf
                                                 <input type="hidden" name="action" value="reject">
-                                                <textarea name="reason" rows="2" required maxlength="500" placeholder="Rejection reason" class="input w-64 text-sm"></textarea>
-                                                @error('reason')<p class="text-sm text-danger">{{ $message }}</p>@enderror
+                                                <input type="hidden" name="reject_user_id" value="{{ $dev->id }}">
+                                                <textarea name="reason" rows="2" required maxlength="500" placeholder="Rejection reason" class="input w-64 text-sm">{{ (int) old('reject_user_id') === $dev->id ? old('reason') : '' }}</textarea>
+                                                @if ((int) old('reject_user_id') === $dev->id)
+                                                    @error('reason')<p class="text-sm text-danger">{{ $message }}</p>@enderror
+                                                @endif
                                                 <button class="btn-ghost w-fit px-3 py-1.5 text-sm text-danger">Confirm reject</button>
                                             </form>
                                         </details>

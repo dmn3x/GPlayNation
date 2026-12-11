@@ -79,6 +79,7 @@ Route::middleware(['auth', 'role:developer'])->prefix('dev')->name('dev.')->grou
     Route::post('/settings', [SettingController::class, 'update'])->name('settings.update');
     Route::get('/payouts', [PayoutController::class, 'index'])->name('payouts.index');
     Route::get('/sales', [SalesController::class, 'index'])->name('sales.index');
+    Route::get('/sales/export', [SalesController::class, 'export'])->name('sales.export');
     Route::get('/promotion', [PromotionController::class, 'index'])->name('promotion.index');
     Route::post('/promotion', [PromotionController::class, 'store'])->name('promotion.store');
     Route::delete('/promotion/{promotion}', [PromotionController::class, 'destroy'])->name('promotion.destroy');
@@ -93,6 +94,7 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::get('/verification', [AdminVerificationController::class, 'index'])->name('verification.index');
     Route::post('/verification/{user}', [AdminVerificationController::class, 'update'])->name('verification.update');
     Route::get('/moderation', [AdminModerationController::class, 'index'])->name('moderation.index');
+    Route::get('/moderation/export', [AdminModerationController::class, 'export'])->name('moderation.export');
     Route::get('/moderation/{game}', [AdminModerationController::class, 'show'])->name('moderation.show');
     Route::post('/moderation/{game}', [AdminModerationController::class, 'update'])->name('moderation.update');
     Route::get('/commission', [AdminCommissionController::class, 'index'])->name('commission.index');
@@ -100,6 +102,7 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::get('/payouts', [AdminPayoutController::class, 'index'])->name('payouts.index');
     Route::post('/payouts/{developer}', [AdminPayoutController::class, 'store'])->name('payouts.store');
     Route::get('/reports', [AdminReportController::class, 'index'])->name('reports.index');
+    Route::get('/reports/export', [AdminReportController::class, 'export'])->name('reports.export');
 });
 
 Route::middleware('auth')->group(function () {

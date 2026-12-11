@@ -44,12 +44,20 @@
     </div>
 
     <div>
-        <label for="screenshots" class="mb-1 block text-sm font-medium">Screenshots <span class="text-faint">(up to 5)</span></label>
+        <label for="screenshots" class="mb-1 block text-sm font-medium">
+            Screenshots <span class="text-faint">(up to 5 total{{ isset($game) ? ' · '.$game->screenshots->count().'/5 saved' : '' }})</span>
+        </label>
         @isset($game)
             @if ($game->screenshots->isNotEmpty())
-                <div class="mb-2 flex flex-wrap gap-2">
+                <div class="mb-3 flex flex-wrap gap-3">
                     @foreach ($game->screenshots as $shot)
-                        <img src="{{ \App\Support\Media::url($shot->path) }}" alt="Screenshot" class="h-16 w-28 rounded-lg object-cover">
+                        <div class="overflow-hidden rounded-lg border border-border bg-bg">
+                            <img src="{{ \App\Support\Media::url($shot->path) }}" alt="Screenshot {{ $loop->iteration }}" class="h-16 w-28 object-cover">
+                            <label class="flex cursor-pointer items-center gap-1.5 px-2 py-1 text-xs text-subtle hover:text-fg">
+                                <input type="checkbox" name="remove_screenshots[]" value="{{ $shot->id }}" @checked(in_array($shot->id, array_map('intval', (array) old('remove_screenshots', [])), true)) class="h-3.5 w-3.5 rounded border-border-strong bg-elevated accent-[#E7000B]">
+                                <span>Remove</span>
+                            </label>
+                        </div>
                     @endforeach
                 </div>
             @endif
@@ -59,7 +67,7 @@
         @error('screenshots.*')<p class="field-error">{{ $message }}</p>@enderror
     </div>
 
-    <div>
+    <div id="build" class="scroll-mt-8">
         <label for="file" class="mb-1 block text-sm font-medium">Installer file</label>
         <input type="file" id="file" name="file" accept=".zip,.7z,.rar,.gz" @if(! isset($game)) required @endif class="input">
         <p class="mt-1 text-sm text-faint">zip/7z/rar/gz, max 50 MB</p>

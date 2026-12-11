@@ -4,9 +4,9 @@
             <h1 class="text-2xl font-bold tracking-tight text-white">Moderasi Game</h1>
             <p class="mt-1 text-sm text-white/50">Tinjau dan kelola pengajuan game dari developer.</p>
         </div>
-        <button type="button" data-export-soon class="flex h-8 items-center gap-2 rounded-xl border border-[#222224] px-3 text-xs font-medium text-white transition hover:bg-white/5">
+        <a href="{{ route('admin.moderation.export', array_filter(['tab' => $tab, 'q' => request('q')])) }}" class="flex h-8 items-center gap-2 rounded-xl border border-[#222224] px-3 text-xs font-medium text-white transition hover:bg-white/5">
             <x-icon name="download" class="h-4 w-4" /> Ekspor Data
-        </button>
+        </a>
     </div>
 
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -42,17 +42,20 @@
                     <a href="{{ route('admin.moderation.index', array_filter(['tab' => $value, 'q' => request('q')])) }}" @class(['flex h-[34px] items-center rounded-xl px-3 text-xs font-medium transition', 'border border-[#303034] bg-[#222224] text-white' => $tab === $value, 'text-white/60 hover:bg-white/5 hover:text-white' => $tab !== $value])>{{ $label }}</a>
                 @endforeach
             </div>
-            <form method="GET" action="{{ route('admin.moderation.index') }}" class="flex h-[38px] w-64 items-center gap-2 rounded-xl border border-[#222224] bg-[#0F0F10] px-4">
-                <input type="hidden" name="tab" value="{{ $tab }}">
-                <x-icon name="search" class="h-4 w-4 shrink-0 text-white/40" />
-                <input name="q" value="{{ request('q') }}" placeholder="Cari game atau developer…" class="w-full bg-transparent text-xs text-white placeholder:text-white/50 focus:outline-none">
-            </form>
+            <search>
+                <form method="GET" action="{{ route('admin.moderation.index') }}" class="flex h-[38px] w-64 items-center gap-2 rounded-xl border border-[#222224] bg-[#0F0F10] px-4">
+                    <input type="hidden" name="tab" value="{{ $tab }}">
+                    <x-icon name="search" class="h-4 w-4 shrink-0 text-white/40" />
+                    <label for="moderation-search" class="sr-only">Cari game atau developer</label>
+                    <input id="moderation-search" type="search" name="q" value="{{ request('q') }}" placeholder="Cari game atau developer…" enterkeyhint="search" autocorrect="off" autocapitalize="none" spellcheck="false" class="w-full bg-transparent text-xs text-white placeholder:text-white/50 focus:outline-none">
+                </form>
+            </search>
         </div>
 
         @if ($games->isEmpty())
             <p class="py-10 text-center text-sm text-white/50">Tidak ada pengajuan pada tab ini.</p>
         @else
-            <div class="overflow-x-auto">
+            <div class="overflow-x-auto" tabindex="0" role="region" aria-label="Daftar pengajuan game">
             <table class="mt-2 w-full min-w-[640px] text-left">
                 <thead>
                     <tr class="h-[33px] text-[10px] font-medium uppercase tracking-wide text-white/50">
@@ -105,25 +108,4 @@
             {{ $games->links() }}
         </div>
     </section>
-
-    <div id="export-soon" class="pointer-events-none fixed inset-x-0 bottom-6 z-50 hidden justify-center" role="status">
-        <p class="rounded-xl border border-[#27282A] bg-[#161618] px-5 py-2.5 text-[14px] text-white shadow-lg">Ekspor data segera hadir.</p>
-    </div>
-    <script>
-        (function () {
-            var note = document.getElementById('export-soon');
-            var timer = null;
-            document.querySelectorAll('[data-export-soon]').forEach(function (btn) {
-                btn.addEventListener('click', function () {
-                    note.classList.remove('hidden');
-                    note.classList.add('flex');
-                    clearTimeout(timer);
-                    timer = setTimeout(function () {
-                        note.classList.add('hidden');
-                        note.classList.remove('flex');
-                    }, 2500);
-                });
-            });
-        })();
-    </script>
 </x-portal-layout>

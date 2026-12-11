@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\GameStatus;
 use App\Http\Requests\StoreFilterRequest;
 use App\Models\Game;
+use App\Models\IapOwnership;
 use App\Models\Library;
 use App\Models\Tag;
 use App\Models\Wishlist;
@@ -58,7 +59,11 @@ class StoreController extends Controller
         $wishlisted = $viewer !== null
             && Wishlist::where('user_id', $viewer->id)->where('game_id', $game->id)->exists();
 
-        return view('storefront.game', compact('game', 'iaps', 'inLibrary', 'wishlisted'));
+        $ownedIapIds = $viewer !== null && $iaps->isNotEmpty()
+            ? IapOwnership::where('user_id', $viewer->id)->whereIn('iap_id', $iaps->pluck('id'))->pluck('iap_id')->all()
+            : [];
+
+        return view('storefront.game', compact('game', 'iaps', 'inLibrary', 'wishlisted', 'ownedIapIds'));
     }
 
     private function applyPriceBand(Builder $query, string $band): void

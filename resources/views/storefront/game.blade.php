@@ -59,6 +59,13 @@
                     <section>
                         <h2 class="text-[18px] font-semibold leading-[28px] text-white">Description</h2>
                         <p class="mt-3 text-[14px] leading-[22px] text-white/70">{{ $game->description }}</p>
+                        @if ($game->trailer_url)
+                            <div class="mt-4">
+                                <a href="{{ $game->trailer_url }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 rounded-xl border border-[#27282A] bg-[#161618] px-4 py-2 text-[13px] font-medium text-[#60A5FA] transition hover:border-[#1D4ED8] hover:text-white">
+                                    Watch Trailer
+                                </a>
+                            </div>
+                        @endif
                     </section>
 
                     @if ($game->screenshots->isNotEmpty())
@@ -87,7 +94,12 @@
 
                     @if ($iaps->isNotEmpty())
                         <section>
-                            <h2 class="text-[18px] font-semibold leading-[28px] text-white">In-app purchases</h2>
+                            <div class="flex flex-wrap items-baseline justify-between gap-2">
+                                <h2 class="text-[18px] font-semibold leading-[28px] text-white">In-app purchases</h2>
+                                @if (! $inLibrary && ! $game->isFree())
+                                    <p class="text-xs text-white/50">Purchase the base game to unlock in-app purchases.</p>
+                                @endif
+                            </div>
                             <div class="mt-3 space-y-3">
                                 @foreach ($iaps as $iap)
                                     <div class="flex items-center justify-between rounded-2xl border border-[#222224] bg-[#161618] p-4">
@@ -97,7 +109,11 @@
                                         </div>
                                         <div class="flex items-center gap-3">
                                             <span class="font-semibold">{{ \App\Support\Money::format($iap->price) }}</span>
-                                            <form method="POST" action="{{ route('checkout.store', ['iap', $iap->id]) }}">@csrf<button class="rounded-xl border border-[#27282A] bg-[#222224] px-4 py-2 text-sm">Buy</button></form>
+                                            @if (in_array($iap->id, $ownedIapIds ?? [], true))
+                                                <span class="rounded-xl border border-[#30D158]/30 bg-[#30D158]/10 px-3 py-1.5 text-xs font-medium text-[#30D158]">Owned</span>
+                                            @else
+                                                <form method="POST" action="{{ route('checkout.store', ['iap', $iap->id]) }}">@csrf<button class="rounded-xl border border-[#27282A] bg-[#222224] px-4 py-2 text-sm transition hover:border-[#1D4ED8]">Buy</button></form>
+                                            @endif
                                         </div>
                                     </div>
                                 @endforeach

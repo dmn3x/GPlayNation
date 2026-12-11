@@ -27,11 +27,11 @@
     @error('effective_from')<p class="mt-2 text-sm text-danger">{{ $message }}</p>@enderror
 
     <h2 class="section-heading mt-6">Rate history</h2>
-    <div class="card mt-3 overflow-hidden">
+    <div class="card mt-3 overflow-x-auto" tabindex="0" role="region" aria-label="Commission rate history">
         @if ($schedule->isEmpty())
             <p class="p-5 text-subtle">No scheduled rates yet.</p>
         @else
-            <table class="w-full text-left text-[15px]">
+            <table class="w-full min-w-[480px] text-left text-[15px]">
                 <thead>
                     <tr class="border-b border-border text-sm text-faint">
                         <th class="px-4 py-3 font-medium">Percentage</th>

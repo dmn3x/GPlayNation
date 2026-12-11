@@ -89,4 +89,29 @@ class ProfileTest extends TestCase
         $this->assertNotNull($path);
         Storage::disk('public')->assertExists($path);
     }
+
+    public function test_profile_displays_email_showcase_toggle_and_owned_iaps(): void
+    {
+        $user = User::factory()->create(['email' => 'player@example.com']);
+        $game = Game::factory()->published()->create(['name' => 'Nusantara Hero']);
+        $library = Library::factory()->create(['user_id' => $user->id, 'game_id' => $game->id, 'is_showcased' => true]);
+        $iap = Iap::factory()->for($game)->create(['name' => 'Golden Keris']);
+        IapOwnership::factory()->create(['user_id' => $user->id, 'iap_id' => $iap->id]);
+
+        $this->actingAs($user)->get('/profile')
+            ->assertOk()
+            ->assertSee('player@example.com')
+            ->assertSee('Featured Showcase')
+            ->assertSee('Showcased')
+            ->assertSee("/profile/showcase/{$library->id}", false)
+            ->assertSee('Owned In-App Purchases')
+            ->assertSee('Golden Keris');
+
+        $library->update(['is_showcased' => false]);
+
+        $this->actingAs($user)->get('/profile')
+            ->assertOk()
+            ->assertDontSee('Featured Showcase')
+            ->assertSee('Pin to Showcase');
+    }
 }
