@@ -3,10 +3,14 @@
 namespace App\Support;
 
 use Illuminate\Contracts\Filesystem\Filesystem;
+use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Http\Client\Response;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -213,11 +217,19 @@ class Media
                 'expiresIn' => max(60, $minutes * 60),
             ]);
 
-            if ($response->status() === 404) {
+            if (self::isSupabaseNotFound($response)) {
                 abort(404);
             }
 
-            $response->throw();
+            if ($response->failed()) {
+                Log::error('Supabase Storage sign failed', [
+                    'bucket' => $bucket,
+                    'path' => $path,
+                    'status' => $response->status(),
+                    'body' => Str::limit($response->body(), 500),
+                ]);
+                $response->throw();
+            }
 
             $signedPath = (string) $response->json('signedURL');
             if ($signedPath === '') {
@@ -262,26 +274,43 @@ class Media
             return redirect()->away(self::temporaryUrl($path, $ttl, $downloadName));
         }
 
+        abort_unless(Storage::disk($disk)->exists($path), 404);
+
         return Storage::disk($disk)->download($path, $downloadName);
     }
 
     private static function putSupabase(string $disk, string $path, string $contents, string $mimeType): void
     {
-        $bucket = rawurlencode(self::supabaseBucket($disk, $path));
+        $bucketName = self::supabaseBucket($disk, $path);
+        $bucket = rawurlencode($bucketName);
         $url = self::supabaseStorageUrl($disk)."/object/{$bucket}/".self::encodePath($path);
 
-        self::supabaseClient($disk)
+        $response = self::supabaseClient($disk)
             ->withHeaders(['x-upsert' => 'true'])
             ->withBody($contents, $mimeType)
-            ->post($url)
-            ->throw();
+            ->post($url);
+
+        if ($response->failed()) {
+            Log::error('Supabase Storage upload failed', [
+                'bucket' => $bucketName,
+                'path' => $path,
+                'status' => $response->status(),
+                'body' => Str::limit($response->body(), 500),
+            ]);
+            $response->throw();
+        }
     }
 
-    private static function supabaseClient(string $disk): \Illuminate\Http\Client\PendingRequest
+    private static function supabaseClient(string $disk): PendingRequest
     {
         $key = (string) config("filesystems.disks.{$disk}.key", '');
         if ($key === '') {
             throw new RuntimeException('Supabase Storage is not configured (SUPABASE_SECRET_KEY is required).');
+        }
+
+        if (str_starts_with($key, 'sb_publishable_')) {
+            Log::error('Supabase Storage misconfigured: SUPABASE_SECRET_KEY contains a publishable key (sb_publishable_*).');
+            throw new RuntimeException('Supabase Storage requires a secret key (sb_secret_*), not a publishable key.');
         }
 
         $headers = [
@@ -295,6 +324,26 @@ class Media
         }
 
         return Http::withHeaders($headers)->timeout(30);
+    }
+
+    private static function isSupabaseNotFound(Response $response): bool
+    {
+        if ($response->status() === 404) {
+            return true;
+        }
+
+        if ($response->status() !== 400) {
+            return false;
+        }
+
+        $json = $response->json();
+        if (! is_array($json)) {
+            return false;
+        }
+
+        return (string) ($json['statusCode'] ?? '') === '404'
+            || ($json['error'] ?? null) === 'not_found'
+            || ($json['code'] ?? null) === 'NoSuchKey';
     }
 
     private static function supabaseProjectUrl(string $disk): string

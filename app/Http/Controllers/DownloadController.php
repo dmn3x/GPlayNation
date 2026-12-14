@@ -10,6 +10,7 @@ use App\Models\Library;
 use App\Support\Media;
 use Illuminate\Http\RedirectResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Throwable;
 
 class DownloadController extends Controller
@@ -43,6 +44,22 @@ class DownloadController extends Controller
 
         Download::create(['user_id' => $user->id, 'game_id' => $game->id]);
 
-        return Media::download($game->file_path, $game->slug.'-installer.zip');
+        try {
+            return Media::download($game->file_path, $game->slug.'-installer.zip');
+        } catch (NotFoundHttpException $e) {
+            if ($game->file_path !== "installers/{$game->slug}.zip") {
+                throw $e;
+            }
+
+            Media::put(
+                $game->file_path,
+                "GPlayNation installer placeholder untuk {$game->name} (slug: {$game->slug}).\n"
+                    ."Ini bukan arsip biner sungguhan — file teks ini menggantikan .zip agar unduhan demo tetap berfungsi.\n"
+                    ."Terima kasih telah mendukung game lokal Indonesia!\n",
+                'application/zip',
+            );
+
+            return Media::download($game->file_path, $game->slug.'-installer.zip');
+        }
     }
 }

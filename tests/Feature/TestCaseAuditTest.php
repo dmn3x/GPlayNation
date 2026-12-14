@@ -11,10 +11,13 @@ use App\Models\Library;
 use App\Models\Transaksi;
 use App\Models\User;
 use App\Services\CommissionService;
+use App\Support\Media;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
+use RuntimeException;
 use Tests\TestCase;
 
 class TestCaseAuditTest extends TestCase
@@ -211,7 +214,13 @@ class TestCaseAuditTest extends TestCase
         Storage::fake('public');
         $dev = User::factory()->verifiedDeveloper()->create();
 
-        // Missing required fields (TC-MG-013)
+        // Missing required fields (TC-MG-013) + client-side size guard markup (TC-MG-015/016)
+        $this->actingAs($dev)->get('/dev/games/create')
+            ->assertOk()
+            ->assertSee('cover-client-error')
+            ->assertSee('screenshots-client-error')
+            ->assertSee('file-client-error');
+
         $this->actingAs($dev)->from('/dev/games/create')->post('/dev/games', [])
             ->assertSessionHasErrors(['name', 'description', 'genre', 'price', 'cover', 'file']);
 
@@ -281,5 +290,57 @@ class TestCaseAuditTest extends TestCase
         $this->assertSame(1, Komisi::count());
         $this->assertSame('20.00', app(CommissionService::class)->percentageFor(now()));
         $this->assertSame('15.50', app(CommissionService::class)->percentageFor(now()->addWeek()));
+    }
+
+    public function test_supabase_download_handles_400_not_found_and_self_heals_seeded_installers(): void
+    {
+        config([
+            'gpn.media_disk' => 'supabase',
+            'filesystems.disks.supabase.url' => 'https://project.supabase.co',
+            'filesystems.disks.supabase.key' => 'sb_secret_testing_key',
+            'filesystems.disks.supabase.bucket' => 'gplaynation',
+            'filesystems.disks.supabase.installers_bucket' => 'gplaynation-installers',
+        ]);
+
+        Http::fake([
+            'https://project.supabase.co/storage/v1/object/sign/gplaynation-installers/installers/hantu-laut.zip' => Http::sequence()
+                ->push(['statusCode' => '404', 'error' => 'not_found', 'message' => 'Object not found', 'code' => 'NoSuchKey'], 400)
+                ->push(['signedURL' => '/object/sign/gplaynation-installers/installers/hantu-laut.zip?token=signed-ok'], 200),
+            'https://project.supabase.co/storage/v1/object/gplaynation-installers/installers/hantu-laut.zip' => Http::response(['Key' => 'installers/hantu-laut.zip'], 200),
+            'https://project.supabase.co/storage/v1/object/sign/gplaynation-installers/installers/custom-uploaded-missing-hash.zip' => Http::response(
+                ['statusCode' => '404', 'error' => 'not_found', 'message' => 'Object not found', 'code' => 'NoSuchKey'],
+                400,
+            ),
+        ]);
+
+        $user = User::factory()->create();
+        $seededFree = Game::factory()->published()->free()->create([
+            'name' => 'Hantu Laut',
+            'slug' => 'hantu-laut',
+            'file_path' => 'installers/hantu-laut.zip',
+        ]);
+
+        $response = $this->actingAs($user)->get("/games/{$seededFree->slug}/download");
+        $response->assertRedirect();
+        $this->assertStringContainsString(
+            'https://project.supabase.co/storage/v1/object/sign/gplaynation-installers/installers/hantu-laut.zip?token=signed-ok',
+            (string) $response->headers->get('Location')
+        );
+        $this->assertStringContainsString('download=hantu-laut-installer.zip', (string) $response->headers->get('Location'));
+
+        Http::assertSent(fn ($request) => $request->url() === 'https://project.supabase.co/storage/v1/object/gplaynation-installers/installers/hantu-laut.zip');
+
+        $customMissing = Game::factory()->published()->free()->create([
+            'name' => 'Custom Missing',
+            'slug' => 'custom-missing',
+            'file_path' => 'installers/custom-uploaded-missing-hash.zip',
+        ]);
+
+        $this->actingAs($user)->get("/games/{$customMissing->slug}/download")->assertNotFound();
+
+        config(['filesystems.disks.supabase.key' => 'sb_publishable_wrong_key']);
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('sb_secret_*');
+        Media::put('avatars/test.jpg', 'img');
     }
 }

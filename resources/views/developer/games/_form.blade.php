@@ -56,6 +56,7 @@
             <img src="{{ \App\Support\Media::url($game->cover_path) }}" alt="Current cover" class="mb-2 h-28 w-48 rounded-xl object-cover">
         @endisset
         <input type="file" id="cover" name="cover" accept=".jpg,.jpeg,.png,.webp" @if(! isset($game)) required @endif class="input">
+        <p id="cover-client-error" role="alert" class="field-error hidden"></p>
         @if ($isGameForm)
             @error('cover')<p class="field-error">{{ $message }}</p>@enderror
         @endif
@@ -80,7 +81,8 @@
                 </div>
             @endif
         @endisset
-        <input type="file" id="screenshots" name="screenshots[]" accept="image/*" multiple class="input">
+        <input type="file" id="screenshots" name="screenshots[]" accept="image/*" multiple data-existing-count="{{ isset($game) ? $game->screenshots->count() : 0 }}" class="input">
+        <p id="screenshots-client-error" role="alert" class="field-error hidden"></p>
         @if ($isGameForm)
             @error('screenshots')<p class="field-error">{{ $message }}</p>@enderror
             @error('screenshots.*')<p class="field-error">{{ $message }}</p>@enderror
@@ -91,8 +93,91 @@
         <label for="file" class="mb-1 block text-sm font-medium">Installer file</label>
         <input type="file" id="file" name="file" accept=".zip,.7z,.rar,.gz" @if(! isset($game)) required @endif class="input">
         <p class="mt-1 text-sm text-faint">zip/7z/rar/gz, max 50 MB</p>
+        <p id="file-client-error" role="alert" class="field-error hidden"></p>
         @if ($isGameForm)
             @error('file')<p class="field-error">{{ $message }}</p>@enderror
         @endif
     </div>
 </div>
+<script>
+    (function () {
+        var coverInput = document.getElementById('cover');
+        var coverError = document.getElementById('cover-client-error');
+        var screenshotsInput = document.getElementById('screenshots');
+        var screenshotsError = document.getElementById('screenshots-client-error');
+        var fileInput = document.getElementById('file');
+        var fileError = document.getElementById('file-client-error');
+        var form = (coverInput && coverInput.closest('form')) || (fileInput && fileInput.closest('form'));
+
+        if (!form) {
+            return;
+        }
+
+        var maxImageBytes = 2 * 1024 * 1024;
+        var maxInstallerBytes = 50 * 1024 * 1024;
+
+        function setError(el, msg) {
+            if (!el) return false;
+            el.textContent = msg || '';
+            el.classList.toggle('hidden', !msg);
+            return Boolean(msg);
+        }
+
+        function validateCover() {
+            var f = coverInput && coverInput.files && coverInput.files[0];
+            if (f && f.size > maxImageBytes) {
+                return setError(coverError, 'The cover field must not be greater than 2048 kilobytes (2 MB).');
+            }
+            return setError(coverError, '');
+        }
+
+        function validateScreenshots() {
+            if (!screenshotsInput) return false;
+            var files = screenshotsInput.files ? Array.prototype.slice.call(screenshotsInput.files) : [];
+            for (var i = 0; i < files.length; i++) {
+                if (files[i].size > maxImageBytes) {
+                    return setError(screenshotsError, 'Each screenshot must not be greater than 2048 kilobytes (2 MB).');
+                }
+            }
+            var existing = parseInt(screenshotsInput.getAttribute('data-existing-count') || '0', 10) || 0;
+            var checkedRemove = form.querySelectorAll('input[name="remove_screenshots[]"]:checked').length;
+            var remaining = Math.max(0, existing - checkedRemove);
+            if (remaining + files.length > 5) {
+                return setError(screenshotsError, 'A game may have at most 5 screenshots in total.');
+            }
+            return setError(screenshotsError, '');
+        }
+
+        function validateInstaller() {
+            var f = fileInput && fileInput.files && fileInput.files[0];
+            if (f && f.size > maxInstallerBytes) {
+                return setError(fileError, 'The file field must not be greater than 51200 kilobytes (50 MB).');
+            }
+            return setError(fileError, '');
+        }
+
+        if (coverInput) coverInput.addEventListener('change', validateCover);
+        if (screenshotsInput) screenshotsInput.addEventListener('change', validateScreenshots);
+        if (fileInput) fileInput.addEventListener('change', validateInstaller);
+        form.querySelectorAll('input[name="remove_screenshots[]"]').forEach(function (cb) {
+            cb.addEventListener('change', validateScreenshots);
+        });
+
+        form.addEventListener('submit', function (event) {
+            var hasCoverErr = validateCover();
+            var hasShotErr = validateScreenshots();
+            var hasFileErr = validateInstaller();
+
+            if (hasCoverErr || hasShotErr || hasFileErr) {
+                event.preventDefault();
+                if (hasCoverErr && coverInput) {
+                    coverInput.focus();
+                } else if (hasShotErr && screenshotsInput) {
+                    screenshotsInput.focus();
+                } else if (hasFileErr && fileInput) {
+                    fileInput.focus();
+                }
+            }
+        });
+    })();
+</script>
