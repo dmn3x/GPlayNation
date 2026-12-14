@@ -49,6 +49,8 @@
                 <div class="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
                     @if ($status === \App\Enums\TransaksiStatus::Success && $isGamePurchase && $game)
                         <a href="{{ route('games.download', $game->slug) }}" class="flex h-[42px] items-center justify-center rounded-[14px] bg-[#1D4ED8] px-5 text-[14px] font-medium text-white transition hover:brightness-110">Lihat Game</a>
+                    @elseif ($status === \App\Enums\TransaksiStatus::Success)
+                        <a href="{{ $game ? route('store.show', $game->slug) : route('store.index') }}" class="flex h-[42px] items-center justify-center rounded-[14px] bg-[#1D4ED8] px-5 text-[14px] font-medium text-white transition hover:brightness-110">Lihat Game</a>
                     @elseif ($status === \App\Enums\TransaksiStatus::Pending)
                         <a href="{{ route('gateway.show', $trx->order_id) }}" class="flex h-[42px] items-center justify-center rounded-[14px] bg-[#1D4ED8] px-5 text-[14px] font-medium text-white transition hover:brightness-110">Bayar Sekarang</a>
                     @else

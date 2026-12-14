@@ -17,7 +17,7 @@ class TransactionController extends Controller
         }
 
         return view('storefront.transactions.index', [
-            'transaksis' => $query->paginate(15),
+            'transaksis' => $query->paginate(15)->withQueryString(),
             'stats' => [
                 'total' => $user->transaksis()->count(),
                 'success' => $user->transaksis()->where('status', TransaksiStatus::Success)->count(),

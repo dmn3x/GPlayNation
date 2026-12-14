@@ -10,6 +10,7 @@ use App\Models\Transaksi;
 use App\Models\User;
 use App\Services\CommissionService;
 use App\Services\PayoutService;
+use App\Support\Money;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -82,5 +83,132 @@ class CommissionPayoutTest extends TestCase
         $this->actingAs($admin)->get('/admin/commission')
             ->assertOk()
             ->assertSee('Current rate');
+    }
+
+    public function test_commission_page_shows_status_split_snapshots_and_allows_cancelling_future_schedule(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $dev = User::factory()->verifiedDeveloper()->create();
+        $game = Game::factory()->for($dev->developer)->published()->create(['name' => 'Garuda Strike']);
+
+        $superseded = Komisi::factory()->create([
+            'admin_id' => $admin->id,
+            'percentage' => '25.00',
+            'effective_from' => today()->subMonths(2),
+        ]);
+        $active = Komisi::factory()->create([
+            'admin_id' => $admin->id,
+            'percentage' => '15.00',
+            'effective_from' => today()->subDay(),
+        ]);
+        $future = Komisi::factory()->create([
+            'admin_id' => $admin->id,
+            'percentage' => '10.00',
+            'effective_from' => today()->addWeeks(2),
+        ]);
+
+        $trx = Transaksi::factory()->success()->create(['game_id' => $game->id, 'total' => '100000.00']);
+        KomisiTransaksi::factory()->create([
+            'transaksi_id' => $trx->id,
+            'komisi_id' => $active->id,
+            'percentage' => '15.00',
+            'amount' => '15000.00',
+            'developer_amount' => '85000.00',
+        ]);
+
+        $this->actingAs($admin)->get('/admin/commission')
+            ->assertOk()
+            ->assertSee('Current rate')
+            ->assertSee('15.00%')
+            ->assertSee('Developer 85.00%')
+            ->assertSee('Active')
+            ->assertSee('Scheduled')
+            ->assertSee('Superseded')
+            ->assertSee($trx->order_id)
+            ->assertSee('Garuda Strike')
+            ->assertSee('Rp 15.000')
+            ->assertSee('Rp 85.000')
+            ->assertSee('Unpaid');
+
+        // Active or already-used schedules cannot be deleted
+        $this->actingAs($admin)->delete("/admin/commission/{$active->id}")->assertForbidden();
+        $this->actingAs($admin)->delete("/admin/commission/{$superseded->id}")->assertForbidden();
+
+        // Future unused schedule can be cancelled
+        $this->actingAs($admin)->delete("/admin/commission/{$future->id}")
+            ->assertRedirect()
+            ->assertSessionHas('success');
+        $this->assertDatabaseMissing('komisis', ['id' => $future->id]);
+    }
+
+    public function test_admin_and_developer_payout_pages_show_gross_commission_net_and_split(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $dev = User::factory()->verifiedDeveloper()->create();
+        $dev->developer->update(['payout_bank' => 'BCA', 'payout_account' => '1234567890']);
+        Komisi::factory()->create(['admin_id' => $admin->id, 'percentage' => '20.00', 'effective_from' => today()->subWeek()]);
+
+        $game = Game::factory()->for($dev->developer)->published()->create(['name' => 'Batik Heroes']);
+        $trx = Transaksi::factory()->success()->create(['game_id' => $game->id, 'total' => '100000.00']);
+        KomisiTransaksi::factory()->create([
+            'transaksi_id' => $trx->id,
+            'percentage' => '20.00',
+            'amount' => Money::percent('100000.00', '20.00'),
+            'developer_amount' => '80000.00',
+        ]);
+
+        $this->actingAs($admin)->get('/admin/payouts')
+            ->assertOk()
+            ->assertSee('Platform Fee')
+            ->assertSee('Unpaid Net')
+            ->assertSee('Rp 100.000')
+            ->assertSee('Rp 20.000')
+            ->assertSee('Rp 80.000');
+
+        $this->actingAs($dev)->get('/dev/payouts')
+            ->assertOk()
+            ->assertSee('Developer 80.00%')
+            ->assertSee('Platform fee 20.00%')
+            ->assertSee('BCA')
+            ->assertSee('1234567890')
+            ->assertSee($trx->order_id)
+            ->assertSee('Batik Heroes')
+            ->assertSee('Rp 80.000');
+    }
+
+    public function test_duplicate_same_rate_and_date_is_deduplicated_while_revert_is_allowed(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $today = today()->toDateString();
+
+        // First save 20% for today
+        $this->actingAs($admin)->post('/admin/commission', [
+            'percentage' => '20.00',
+            'effective_from' => $today,
+        ])->assertRedirect();
+        $this->assertSame(1, Komisi::count());
+
+        // Immediate duplicate 20% for today does NOT create a second row
+        $this->actingAs($admin)->post('/admin/commission', [
+            'percentage' => '20',
+            'effective_from' => $today,
+        ])->assertRedirect()->assertSessionHas('success');
+        $this->assertSame(1, Komisi::count());
+
+        // Changing to 25% for today creates a new row and activates 25.00%
+        $this->actingAs($admin)->post('/admin/commission', [
+            'percentage' => '25.00',
+            'effective_from' => $today,
+        ])->assertRedirect();
+        $this->assertSame(2, Komisi::count());
+        $this->assertSame('25.00', app(CommissionService::class)->percentageFor(now()));
+
+        // Reverting back to 20% after 25% IS allowed and makes 20.00% active again
+        $this->actingAs($admin)->post('/admin/commission', [
+            'percentage' => '20.00',
+            'effective_from' => $today,
+        ])->assertRedirect();
+        $this->assertSame(3, Komisi::count());
+        $this->assertSame('20.00', app(CommissionService::class)->percentageFor(now()));
     }
 }

@@ -70,7 +70,11 @@
                 <form action="{{ route('community.posts.store') }}" method="POST" enctype="multipart/form-data" class="rounded-2xl border border-[#222224] bg-[#161618] p-4">
                     @csrf
                     <div class="flex items-center gap-3">
-                        <span class="h-10 w-10 shrink-0 rounded-full bg-gradient-to-br from-[#1D4ED8] to-[#287BF7]"></span>
+                        @if (auth()->user()->avatar_path)
+                            <img src="{{ \App\Support\Media::url(auth()->user()->avatar_path) }}" alt="{{ auth()->user()->name }}" class="h-10 w-10 shrink-0 rounded-full object-cover">
+                        @else
+                            <span class="h-10 w-10 shrink-0 rounded-full bg-gradient-to-br from-[#1D4ED8] to-[#287BF7]"></span>
+                        @endif
                         <input name="body" value="{{ old('body') }}" placeholder="Share something with the community..." required
                                class="h-11 flex-1 rounded-full border border-[#27282A] bg-[#0F0F10] px-4 text-[15px] placeholder:text-white/40 focus:border-[#1D4ED8] focus:outline-none">
                     </div>
@@ -126,7 +130,11 @@
 
                     <div class="min-w-0 flex-1 p-4 sm:p-5">
                         <div class="flex flex-wrap items-center gap-2 text-[13px]">
-                            <span class="flex h-[22px] w-[22px] items-center justify-center rounded-full bg-gradient-to-br from-[#1D4ED8] to-[#287BF7] text-[10px] font-semibold">{{ strtoupper(mb_substr($post->user->name, 0, 1)) }}</span>
+                            @if ($post->user->avatar_path)
+                                <img src="{{ \App\Support\Media::url($post->user->avatar_path) }}" alt="{{ $post->user->name }}" class="h-[22px] w-[22px] rounded-full object-cover">
+                            @else
+                                <span class="flex h-[22px] w-[22px] items-center justify-center rounded-full bg-gradient-to-br from-[#1D4ED8] to-[#287BF7] text-[10px] font-semibold">{{ strtoupper(mb_substr($post->user->name, 0, 1)) }}</span>
+                            @endif
                             <span class="text-white">{{ $post->user->name }}</span>
                             <span class="text-white/40">·</span>
                             <span class="text-white/50">{{ $post->created_at->diffForHumans() }}</span>

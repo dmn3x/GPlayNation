@@ -99,6 +99,7 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::post('/moderation/{game}', [AdminModerationController::class, 'update'])->name('moderation.update');
     Route::get('/commission', [AdminCommissionController::class, 'index'])->name('commission.index');
     Route::post('/commission', [AdminCommissionController::class, 'store'])->name('commission.store');
+    Route::delete('/commission/{komisi}', [AdminCommissionController::class, 'destroy'])->name('commission.destroy');
     Route::get('/payouts', [AdminPayoutController::class, 'index'])->name('payouts.index');
     Route::post('/payouts/{developer}', [AdminPayoutController::class, 'store'])->name('payouts.store');
     Route::get('/reports', [AdminReportController::class, 'index'])->name('reports.index');

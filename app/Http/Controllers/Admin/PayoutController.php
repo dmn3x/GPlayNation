@@ -18,14 +18,21 @@ class PayoutController extends Controller
         $developers = Developer::with('user')
             ->whereHas('games.transaksis.komisiTransaksi', fn ($q) => $q->whereNull('payout_id'))
             ->get()
-            ->map(fn (Developer $dev) => [
-                'developer' => $dev,
-                'balance' => $payouts->unpaidBalance($dev),
-            ]);
+            ->map(function (Developer $dev) use ($payouts): array {
+                $summary = $payouts->unpaidSummary($dev);
+
+                return [
+                    'developer' => $dev,
+                    'balance' => $summary['net'],
+                    'gross' => $summary['gross'],
+                    'commission' => $summary['commission'],
+                    'count' => $summary['count'],
+                ];
+            });
 
         return view('admin.payouts', [
             'balances' => $developers,
-            'payouts' => Payout::with('developer')->latest()->take(20)->get(),
+            'payouts' => Payout::with('developer')->latest()->paginate(20)->withQueryString(),
         ]);
     }
 

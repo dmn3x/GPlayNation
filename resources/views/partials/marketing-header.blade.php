@@ -33,7 +33,11 @@
             @auth
                 <details class="relative">
                     <summary class="flex h-[51px] cursor-pointer list-none items-center gap-3 rounded-full border border-white/10 bg-white/10 px-5 [&::-webkit-details-marker]:hidden">
-                        <span class="flex h-8 w-8 items-center justify-center rounded-full bg-accent text-sm font-semibold">{{ strtoupper(mb_substr(auth()->user()->name, 0, 1)) }}</span>
+                        @if (auth()->user()->avatar_path)
+                            <img src="{{ \App\Support\Media::url(auth()->user()->avatar_path) }}" alt="{{ auth()->user()->name }}" class="h-8 w-8 rounded-full object-cover">
+                        @else
+                            <span class="flex h-8 w-8 items-center justify-center rounded-full bg-accent text-sm font-semibold">{{ strtoupper(mb_substr(auth()->user()->name, 0, 1)) }}</span>
+                        @endif
                         <span class="hidden text-[16px] font-medium xl:inline">{{ auth()->user()->name }}</span>
                     </summary>
                     <div class="absolute right-0 z-50 mt-2 w-56 overflow-hidden rounded-xl border border-border bg-bg shadow-lg">

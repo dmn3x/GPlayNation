@@ -46,11 +46,29 @@ class AuthController extends Controller
 
         $request->session()->regenerate();
 
-        return redirect()->intended(match (true) {
+        $fallback = match (true) {
             $user->isAdmin() => '/admin',
             $user->isDeveloper() => '/dev',
             default => route('home'),
-        });
+        };
+
+        $intended = $request->session()->pull('url.intended');
+        if (is_string($intended) && $intended !== '') {
+            $host = parse_url($intended, PHP_URL_HOST);
+            $path = (string) (parse_url($intended, PHP_URL_PATH) ?? '/');
+            $sameHost = $host === null || $host === $request->getHost();
+            $allowed = match (true) {
+                preg_match('#^/admin(/|$)#', $path) === 1 => $user->isAdmin(),
+                preg_match('#^/dev(/|$)#', $path) === 1 => $user->isVerifiedDeveloper(),
+                default => true,
+            };
+
+            if ($sameHost && $allowed) {
+                return redirect($intended);
+            }
+        }
+
+        return redirect($fallback);
     }
 
     public function showRegister(): View

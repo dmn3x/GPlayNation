@@ -7,6 +7,7 @@ use App\Models\Download;
 use App\Models\KomisiTransaksi;
 use App\Models\Pembayaran;
 use App\Models\Transaksi;
+use App\Support\Money;
 use App\Support\Sql;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
@@ -39,9 +40,9 @@ class ReportService
         $gameIds = $dev->games()->when($gameId, fn ($q) => $q->where('id', $gameId))->pluck('id');
 
         return [
-            'gross' => (string) $rows->sum(fn ($t) => (float) $t->total),
-            'commission' => (string) $rows->sum(fn ($t) => (float) ($t->komisiTransaksi->amount ?? 0)),
-            'net' => (string) $rows->sum(fn ($t) => (float) ($t->komisiTransaksi->developer_amount ?? 0)),
+            'gross' => Money::sum($rows->map(fn ($t) => (string) $t->total)),
+            'commission' => Money::sum($rows->map(fn ($t) => (string) ($t->komisiTransaksi->amount ?? '0'))),
+            'net' => Money::sum($rows->map(fn ($t) => (string) ($t->komisiTransaksi->developer_amount ?? '0'))),
             'units' => $rows->count(),
             'downloads' => Download::whereIn('game_id', $gameIds)
                 ->whereBetween('created_at', [$month->copy()->startOfMonth(), $month->copy()->endOfMonth()])
@@ -145,9 +146,9 @@ class ReportService
             ->get()
             ->groupBy(fn ($row) => $row->transaksi->game->developer->studio_name)
             ->map(fn ($rows) => [
-                'gross' => (string) $rows->sum(fn ($r) => (float) $r->transaksi->total),
-                'commission' => (string) $rows->sum(fn ($r) => (float) $r->amount),
-                'net' => (string) $rows->sum(fn ($r) => (float) $r->developer_amount),
+                'gross' => Money::sum($rows->map(fn ($r) => (string) $r->transaksi->total)),
+                'commission' => Money::sum($rows->map(fn ($r) => (string) $r->amount)),
+                'net' => Money::sum($rows->map(fn ($r) => (string) $r->developer_amount)),
                 'count' => $rows->count(),
             ]);
     }
@@ -157,11 +158,6 @@ class ReportService
      */
     private function sumDecimal(iterable $values): string
     {
-        $total = '0.00';
-        foreach ($values as $value) {
-            $total = bcadd($total, $value, 2);
-        }
-
-        return $total;
+        return Money::sum($values);
     }
 }

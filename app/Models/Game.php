@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\GameStatus;
+use App\Support\Money;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -68,7 +69,7 @@ class Game extends Model
 
     public function isFree(): bool
     {
-        return bccomp($this->price, '0', 2) === 0;
+        return Money::compare($this->price, '0') === 0;
     }
 
     public function activePromotion(): ?Promotion
@@ -87,7 +88,7 @@ class Game extends Model
             return $this->price;
         }
 
-        return bcmul($this->price, bcdiv((string) (100 - $promo->discount_percent), '100', 4), 2);
+        return Money::percent($this->price, 100 - $promo->discount_percent);
     }
 
     public function ownedBy(?User $user): bool

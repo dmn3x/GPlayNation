@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Dev;
 
 use App\Enums\GameStatus;
+use App\Enums\TransaksiStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Dev\GameStoreRequest;
 use App\Http\Requests\Dev\GameUpdateRequest;
@@ -21,15 +22,22 @@ class GameController extends Controller
     public function index(): View
     {
         $developer = auth()->user()->developer;
-        $query = $developer->games()->withCount('transaksis')->latest();
+        $query = $developer->games()
+            ->withCount(['transaksis' => fn ($q) => $q->where('status', TransaksiStatus::Success)])
+            ->latest();
         if (is_string($q = request('q')) && $q !== '') {
             Sql::whereContains($query, 'name', $q);
         }
         $games = $query->get();
         $stats = [
             'total' => $developer->games()->count(),
-            'units' => (int) $developer->games()->withCount('transaksis')->get()->sum('transaksis_count'),
-            'revenue' => (float) Transaksi::whereIn('game_id', $developer->games()->pluck('id'))->where('status', 'success')->sum('total'),
+            'units' => (int) $developer->games()
+                ->withCount(['transaksis' => fn ($q) => $q->where('status', TransaksiStatus::Success)])
+                ->get()
+                ->sum('transaksis_count'),
+            'revenue' => (float) Transaksi::whereIn('game_id', $developer->games()->pluck('id'))
+                ->where('status', TransaksiStatus::Success)
+                ->sum('total'),
         ];
 
         return view('developer.games.index', compact('games', 'stats'));
@@ -50,6 +58,8 @@ class GameController extends Controller
     public function store(GameStoreRequest $request): RedirectResponse // SRS 3.1.2.4
     {
         $data = $request->validated();
+        $data['description'] = str_replace(["\r\n", "\r"], "\n", $data['description']);
+
         $game = DB::transaction(function () use ($request, $data) {
             $game = auth()->user()->developer->games()->create([
                 ...Arr::only($data, ['name', 'description', 'genre']),
@@ -74,6 +84,8 @@ class GameController extends Controller
     {
         abort_unless($game->developer_id === auth()->user()->developer->id, 403);
         $data = $request->validated();
+        $normalizedDescription = str_replace(["\r\n", "\r"], "\n", $data['description']);
+        $currentDescription = str_replace(["\r\n", "\r"], "\n", (string) $game->description);
 
         $removeIds = array_values(array_unique(array_map('intval', (array) ($data['remove_screenshots'] ?? []))));
         $screenshotsToRemove = $removeIds !== []
@@ -81,7 +93,7 @@ class GameController extends Controller
             : collect();
 
         $metadataChanged = $game->name !== $data['name']
-            || $game->description !== $data['description']
+            || $currentDescription !== $normalizedDescription
             || $game->genre !== $data['genre']
             || $game->trailer_url !== (array_key_exists('trailer_url', $data) ? $data['trailer_url'] : $game->trailer_url)
             || $request->hasFile('cover')
@@ -92,8 +104,9 @@ class GameController extends Controller
         $oldCover = null;
         $oldFile = null;
 
-        DB::transaction(function () use ($request, $game, $data, $metadataChanged, $screenshotsToRemove, &$oldCover, &$oldFile): void {
-            $updates = Arr::only($data, ['name', 'description', 'genre']) + [
+        DB::transaction(function () use ($request, $game, $data, $normalizedDescription, $metadataChanged, $screenshotsToRemove, &$oldCover, &$oldFile): void {
+            $updates = Arr::only($data, ['name', 'genre']) + [
+                'description' => $normalizedDescription,
                 'price' => $data['price'],
                 'trailer_url' => array_key_exists('trailer_url', $data) ? $data['trailer_url'] : $game->trailer_url,
             ];

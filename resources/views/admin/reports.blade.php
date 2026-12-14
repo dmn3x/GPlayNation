@@ -34,8 +34,8 @@
                             <th class="px-4 font-medium">Studio</th>
                             <th class="px-4 font-medium">Transactions</th>
                             <th class="px-4 font-medium">Gross</th>
-                            <th class="px-4 font-medium">Commission</th>
-                            <th class="px-4 font-medium">Net</th>
+                            <th class="px-4 font-medium">Platform Commission</th>
+                            <th class="px-4 font-medium">Developer Net</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -49,6 +49,15 @@
                             </tr>
                         @endforeach
                     </tbody>
+                    <tfoot>
+                        <tr class="border-t border-border font-medium">
+                            <td class="px-4 py-3 text-subtle">Total</td>
+                            <td class="px-4 py-3">{{ number_format($commission->sum('count')) }}</td>
+                            <td class="px-4 py-3">{{ \App\Support\Money::format(\App\Support\Money::sum($commission->pluck('gross'))) }}</td>
+                            <td class="px-4 py-3">{{ \App\Support\Money::format(\App\Support\Money::sum($commission->pluck('commission'))) }}</td>
+                            <td class="px-4 py-3">{{ \App\Support\Money::format(\App\Support\Money::sum($commission->pluck('net'))) }}</td>
+                        </tr>
+                    </tfoot>
                 </table>
             @endif
         </div>

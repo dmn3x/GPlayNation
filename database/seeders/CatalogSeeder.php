@@ -10,6 +10,7 @@ use App\Models\Promotion;
 use App\Models\Tag;
 use App\Support\CoverArt;
 use App\Support\Media;
+use App\Support\Money;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Str;
 
@@ -73,8 +74,8 @@ class CatalogSeeder extends Seeder
 
             $game->tags()->sync($tags->shuffle()->take(2 + ($i % 3))->pluck('id')->all());
 
-            if (bccomp($row['price'], '0', 2) !== 0) {
-                $iapCount = $i % 4; // 0–3 IAPs on paid games
+            if (Money::compare($row['price'], '0') !== 0) {
+                $iapCount = ($i % 3) + 1; // 1–3 IAPs on every paid game (including Pocong Runner at $i=0)
                 $game->iaps()->delete();
                 for ($k = 0; $k < $iapCount; $k++) {
                     Iap::create([

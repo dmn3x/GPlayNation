@@ -14,6 +14,7 @@ use App\Models\Pembayaran;
 use App\Models\Transaksi;
 use App\Models\User;
 use App\Services\CommissionService;
+use App\Support\Money;
 use Illuminate\Database\Seeder;
 
 class TransactionSeeder extends Seeder
@@ -75,13 +76,13 @@ class TransactionSeeder extends Seeder
 
             // Period-honest komisi snapshot: rate in effect at the trx's own date.
             $percentage = $service->percentageFor($trx->created_at);
-            $amount = bcmul($trx->total, bcdiv($percentage, '100', 4), 2);
+            $amount = Money::percent($trx->total, $percentage);
             KomisiTransaksi::create([
                 'transaksi_id' => $trx->id,
                 'komisi_id' => $komisi->id,
                 'percentage' => $percentage,
                 'amount' => $amount,
-                'developer_amount' => bcsub($trx->total, $amount, 2),
+                'developer_amount' => Money::sub($trx->total, $amount),
             ]);
 
             Library::firstOrCreate(

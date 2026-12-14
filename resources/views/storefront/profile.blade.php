@@ -158,59 +158,350 @@
             @endif
         </section>
 
+        @php
+            $isPasswordError = old('_profile_section') === 'password'
+                || ($errors->hasAny(['current_password', 'password']) && ! $errors->hasAny(['name', 'avatar']));
+            $isProfileError = ! $isPasswordError && $errors->any();
+        @endphp
+
         <section id="settings" class="mt-10 scroll-mt-24">
             <h2 class="mb-5 text-[14px] font-medium text-white">Settings</h2>
-            <details id="profile-settings-details" @if ($errors->any()) open @endif class="group rounded-2xl border border-[#27282A] bg-[#161618] p-5">
-                <summary class="cursor-pointer list-none text-[15px] font-medium [&::-webkit-details-marker]:hidden">
-                    <span class="group-open:hidden">Edit profile</span><span class="hidden group-open:inline">Close</span>
-                </summary>
-                <form id="profile-settings-form" method="POST" action="{{ route('profile.update') }}" enctype="multipart/form-data" class="mt-4 grid gap-4 sm:grid-cols-2">
-                    @csrf
-                    @method('PUT')
-                    <div class="sm:col-span-2">
-                        <label for="name" class="mb-2 block text-sm font-medium text-white/60">Display name</label>
-                        <input id="name" name="name" value="{{ old('name', $user->name) }}" autocomplete="name" class="w-full rounded-[10px] border border-[#222224] bg-[#222224] px-4 py-2.5 text-[16px] focus:border-[#1D4ED8] focus:outline-none" required>
-                        @error('name')<p class="mt-1 text-sm text-[#E7000B]">{{ $message }}</p>@enderror
-                    </div>
-                    <div class="sm:col-span-2">
-                        <label for="avatar" class="mb-2 block text-sm font-medium text-white/60">Avatar <span class="text-white/40">(JPG/PNG, max 2 MB)</span></label>
-                        <input id="avatar" name="avatar" type="file" accept="image/*" class="w-full rounded-[10px] border border-[#222224] bg-[#222224] px-4 py-2.5 text-sm">
-                        @error('avatar')<p class="mt-1 text-sm text-[#E7000B]">{{ $message }}</p>@enderror
-                    </div>
-                    <div class="border-t border-[#27282A]/60 pt-4 sm:col-span-2">
-                        <p class="text-sm text-white/40">Leave the password fields empty to keep your current password.</p>
-                    </div>
-                    <div>
-                        <label for="password" class="mb-2 block text-sm font-medium text-white/60">New password</label>
-                        <input id="password" name="password" type="password" autocomplete="new-password" class="w-full rounded-[10px] border border-[#222224] bg-[#222224] px-4 py-2.5 text-[16px] focus:border-[#1D4ED8] focus:outline-none">
-                        @error('password')<p class="mt-1 text-sm text-[#E7000B]">{{ $message }}</p>@enderror
-                    </div>
-                    <div>
-                        <label for="password_confirmation" class="mb-2 block text-sm font-medium text-white/60">Confirm new password</label>
-                        <input id="password_confirmation" name="password_confirmation" type="password" autocomplete="new-password" class="w-full rounded-[10px] border border-[#222224] bg-[#222224] px-4 py-2.5 text-[16px] focus:border-[#1D4ED8] focus:outline-none">
-                    </div>
-                    <div class="sm:col-span-2">
-                        <label for="current_password" class="mb-2 block text-sm font-medium text-white/60">Current password <span class="text-white/40">(required to change password)</span></label>
-                        <input id="current_password" name="current_password" type="password" autocomplete="current-password" class="w-full rounded-[10px] border border-[#222224] bg-[#222224] px-4 py-2.5 text-[16px] focus:border-[#1D4ED8] focus:outline-none">
-                        @error('current_password')<p class="mt-1 text-sm text-[#E7000B]">{{ $message }}</p>@enderror
-                    </div>
-                    <div class="flex flex-wrap items-center gap-3 sm:col-span-2">
-                        <button type="submit" class="rounded-xl bg-[#1D4ED8] px-5 py-2.5 text-[16px] font-medium transition hover:brightness-110">Save changes</button>
-                        <button type="button" id="profile-settings-cancel" class="rounded-xl border border-[#27282A] bg-[#222224] px-5 py-2.5 text-[16px] font-medium text-white/80 transition hover:text-white">Cancel</button>
-                    </div>
-                </form>
-            </details>
+            <div class="space-y-4">
+                <details id="profile-settings-details" @if ($isProfileError) open @endif class="group rounded-2xl border border-[#27282A] bg-[#161618] p-5">
+                    <summary class="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2 text-[15px] font-medium [&::-webkit-details-marker]:hidden">
+                        <span>
+                            <span class="group-open:hidden">Edit profile</span>
+                            <span class="hidden group-open:inline">Close</span>
+                        </span>
+                        <span class="text-xs font-normal text-white/50">Update your display name and avatar</span>
+                    </summary>
+                    <form id="profile-settings-form" method="POST" action="{{ route('profile.update') }}" enctype="multipart/form-data" aria-label="Edit profile" class="mt-4 grid gap-4 sm:grid-cols-2">
+                        @csrf
+                        @method('PUT')
+                        <input type="hidden" name="_profile_section" value="profile">
+                        @if ($isProfileError)
+                            <div id="profile-settings-errors" role="alert" tabindex="-1" class="rounded-xl border border-[#E7000B]/50 bg-[#E7000B]/10 p-4 text-sm text-white sm:col-span-2">
+                                <p class="font-semibold text-[#FF6467]">Please fix the following before saving:</p>
+                                <ul class="mt-1.5 list-disc space-y-1 pl-5 text-white/80">
+                                    @foreach ($errors->all() as $err)
+                                        <li>{{ $err }}</li>
+                                    @endforeach
+                                </ul>
+                            </div>
+                        @endif
+                        <div class="sm:col-span-2">
+                            <label for="name" class="mb-2 block text-sm font-medium text-white/60">Display name</label>
+                            <input id="name" name="name" value="{{ old('_profile_section') === 'password' ? $user->name : old('name', $user->name) }}" autocomplete="name" maxlength="100" aria-invalid="@error('name') true @else false @enderror" @error('name') aria-describedby="name-error" @enderror class="w-full rounded-[10px] border border-[#222224] bg-[#222224] px-4 py-2.5 text-[16px] focus:border-[#1D4ED8] focus:outline-none" required>
+                            @error('name')<p id="name-error" class="mt-1 text-sm text-[#E7000B]">{{ $message }}</p>@enderror
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label for="avatar" class="mb-2 block text-sm font-medium text-white/60">Avatar <span class="text-white/40">(JPG/PNG, max 2 MB)</span></label>
+                            <div class="flex flex-wrap items-center gap-4">
+                                <img id="avatar-preview"
+                                     src="{{ $user->avatar_path ? \App\Support\Media::url($user->avatar_path) : '' }}"
+                                     data-initial-src="{{ $user->avatar_path ? \App\Support\Media::url($user->avatar_path) : '' }}"
+                                     alt="{{ $user->name }} avatar preview"
+                                     class="{{ $user->avatar_path ? '' : 'hidden ' }}h-14 w-14 shrink-0 rounded-full border border-[#27282A] bg-[#222224] object-cover">
+                                <span id="avatar-preview-fallback" class="{{ $user->avatar_path ? 'hidden ' : 'flex ' }}h-14 w-14 shrink-0 items-center justify-center rounded-full border border-[#27282A] bg-[#222224] text-lg font-semibold text-white">{{ strtoupper(mb_substr($user->name, 0, 1)) }}</span>
+                                <input id="avatar" name="avatar" type="file" accept="image/*" aria-invalid="@error('avatar') true @else false @enderror" aria-describedby="avatar-help @error('avatar') avatar-error @enderror" class="min-w-0 flex-1 rounded-[10px] border border-[#222224] bg-[#222224] px-4 py-2.5 text-sm">
+                            </div>
+                            <p id="avatar-help" class="mt-1 text-xs text-white/40">Photos are automatically resized to 512×512 so uploads stay well under the 2 MB / Vercel 4.5 MB limit.</p>
+                            <p id="avatar-client-error" role="alert" class="mt-1 hidden text-sm text-[#E7000B]"></p>
+                            @error('avatar')<p id="avatar-error" class="mt-1 text-sm text-[#E7000B]">{{ $message }}</p>@enderror
+                        </div>
+                        <div class="flex flex-wrap items-center gap-3 sm:col-span-2">
+                            <button type="submit" id="profile-settings-submit" class="rounded-xl bg-[#1D4ED8] px-5 py-2.5 text-[16px] font-medium transition hover:brightness-110 disabled:pointer-events-none disabled:opacity-50">Save changes</button>
+                            <button type="button" id="profile-settings-cancel" class="rounded-xl border border-[#27282A] bg-[#222224] px-5 py-2.5 text-[16px] font-medium text-white/80 transition hover:text-white">Cancel</button>
+                        </div>
+                    </form>
+                </details>
+
+                <div id="change-password" class="scroll-mt-24">
+                    <details id="profile-password-details" @if ($isPasswordError) open @endif class="group rounded-2xl border border-[#27282A] bg-[#161618] p-5">
+                        <summary class="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2 text-[15px] font-medium [&::-webkit-details-marker]:hidden">
+                            <span>
+                                <span class="group-open:hidden">Change password</span>
+                                <span class="hidden group-open:inline">Close</span>
+                            </span>
+                            <span class="text-xs font-normal text-white/50">Requires your current password</span>
+                        </summary>
+                        <form id="profile-password-form" method="POST" action="{{ route('profile.update') }}" aria-label="Change password" class="mt-4 grid gap-4 sm:grid-cols-2">
+                            @csrf
+                            @method('PUT')
+                            <input type="hidden" name="_profile_section" value="password">
+                            @if ($isPasswordError)
+                                <div id="profile-password-errors" role="alert" tabindex="-1" class="rounded-xl border border-[#E7000B]/50 bg-[#E7000B]/10 p-4 text-sm text-white sm:col-span-2">
+                                    <p class="font-semibold text-[#FF6467]">Could not update password:</p>
+                                    <ul class="mt-1.5 list-disc space-y-1 pl-5 text-white/80">
+                                        @foreach ($errors->all() as $err)
+                                            <li>{{ $err }}</li>
+                                        @endforeach
+                                    </ul>
+                                </div>
+                            @endif
+                            <div class="sm:col-span-2">
+                                <label for="current_password" class="mb-2 block text-sm font-medium text-white/60">Current password</label>
+                                <input id="current_password" name="current_password" type="password" required autocomplete="current-password" aria-invalid="@error('current_password') true @else false @enderror" @error('current_password') aria-describedby="current-password-error" @enderror class="w-full rounded-[10px] border border-[#222224] bg-[#222224] px-4 py-2.5 text-[16px] focus:border-[#1D4ED8] focus:outline-none">
+                                @error('current_password')<p id="current-password-error" class="mt-1 text-sm text-[#E7000B]">{{ $message }}</p>@enderror
+                            </div>
+                            <div>
+                                <label for="password" class="mb-2 block text-sm font-medium text-white/60">New password <span class="text-white/40">(min. 8 characters)</span></label>
+                                <input id="password" name="password" type="password" required minlength="8" autocomplete="new-password" aria-invalid="@error('password') true @else false @enderror" @error('password') aria-describedby="password-error" @enderror class="w-full rounded-[10px] border border-[#222224] bg-[#222224] px-4 py-2.5 text-[16px] focus:border-[#1D4ED8] focus:outline-none">
+                                @error('password')<p id="password-error" class="mt-1 text-sm text-[#E7000B]">{{ $message }}</p>@enderror
+                            </div>
+                            <div>
+                                <label for="password_confirmation" class="mb-2 block text-sm font-medium text-white/60">Confirm new password</label>
+                                <input id="password_confirmation" name="password_confirmation" type="password" required minlength="8" autocomplete="new-password" class="w-full rounded-[10px] border border-[#222224] bg-[#222224] px-4 py-2.5 text-[16px] focus:border-[#1D4ED8] focus:outline-none">
+                            </div>
+                            <div class="flex flex-wrap items-center gap-3 sm:col-span-2">
+                                <button type="submit" id="profile-password-submit" class="rounded-xl bg-[#1D4ED8] px-5 py-2.5 text-[16px] font-medium transition hover:brightness-110 disabled:pointer-events-none disabled:opacity-50">Update password</button>
+                                <button type="button" id="profile-password-cancel" class="rounded-xl border border-[#27282A] bg-[#222224] px-5 py-2.5 text-[16px] font-medium text-white/80 transition hover:text-white">Cancel</button>
+                            </div>
+                        </form>
+                    </details>
+                </div>
+            </div>
         </section>
     </main>
+    @if ($errors->any())
+        <div class="fixed bottom-6 right-6 z-50 flex flex-col gap-2" role="status">
+            <div data-toast class="card flex items-center gap-3 !rounded-xl border-danger/60 px-4 py-3">
+                <x-icon name="alert" class="h-5 w-5 text-danger" />
+                <span>{{ $errors->first() }}</span>
+                <button type="button" onclick="this.closest('[data-toast]').remove()" aria-label="Dismiss"><x-icon name="x" class="h-4 w-4 text-subtle" /></button>
+            </div>
+        </div>
+    @endif
     <script>
         (function () {
             var details = document.getElementById('profile-settings-details');
             var form = document.getElementById('profile-settings-form');
+            var submitBtn = document.getElementById('profile-settings-submit');
             var cancelBtn = document.getElementById('profile-settings-cancel');
+            var avatarInput = document.getElementById('avatar');
+            var avatarPreview = document.getElementById('avatar-preview');
+            var avatarFallback = document.getElementById('avatar-preview-fallback');
+            var avatarHelp = document.getElementById('avatar-help');
+            var avatarClientError = document.getElementById('avatar-client-error');
+            var errorBox = document.getElementById('profile-settings-errors');
+
+            var pwDetails = document.getElementById('profile-password-details');
+            var pwForm = document.getElementById('profile-password-form');
+            var pwSubmitBtn = document.getElementById('profile-password-submit');
+            var pwCancelBtn = document.getElementById('profile-password-cancel');
+            var pwErrorBox = document.getElementById('profile-password-errors');
+
+            var objectUrl = null;
+            var maxBytes = 2 * 1024 * 1024;
+            var defaultHelp = avatarHelp ? avatarHelp.textContent : '';
+            var avatarHasError = false;
+            var optimizing = false;
+
+            function openSettings() {
+                if (details) details.open = true;
+            }
+
+            function openPassword() {
+                if (pwDetails) pwDetails.open = true;
+            }
+
+            if (window.location.hash === '#settings') {
+                openSettings();
+            } else if (window.location.hash === '#change-password') {
+                openPassword();
+            }
+
+            document.querySelectorAll('a[href="#settings"]').forEach(function (link) {
+                link.addEventListener('click', openSettings);
+            });
+
+            if (errorBox) {
+                openSettings();
+                errorBox.focus({ preventScroll: false });
+            } else if (pwErrorBox) {
+                openPassword();
+                pwErrorBox.focus({ preventScroll: false });
+            }
+
+            function showClientError(msg) {
+                avatarHasError = Boolean(msg);
+                if (avatarClientError) {
+                    avatarClientError.textContent = msg || '';
+                    avatarClientError.classList.toggle('hidden', !msg);
+                }
+            }
+
+            function resetPreview() {
+                showClientError('');
+                if (avatarHelp) avatarHelp.textContent = defaultHelp;
+                if (objectUrl) {
+                    URL.revokeObjectURL(objectUrl);
+                    objectUrl = null;
+                }
+                if (!avatarPreview) return;
+                var initial = avatarPreview.getAttribute('data-initial-src') || '';
+                if (initial) {
+                    avatarPreview.src = initial;
+                    avatarPreview.classList.remove('hidden');
+                    if (avatarFallback) {
+                        avatarFallback.classList.add('hidden');
+                        avatarFallback.classList.remove('flex');
+                    }
+                } else {
+                    avatarPreview.removeAttribute('src');
+                    avatarPreview.classList.add('hidden');
+                    if (avatarFallback) {
+                        avatarFallback.classList.remove('hidden');
+                        avatarFallback.classList.add('flex');
+                    }
+                }
+            }
+
+            function setPreviewUrl(url) {
+                if (objectUrl) URL.revokeObjectURL(objectUrl);
+                objectUrl = url;
+                avatarPreview.src = url;
+                avatarPreview.classList.remove('hidden');
+                if (avatarFallback) {
+                    avatarFallback.classList.add('hidden');
+                    avatarFallback.classList.remove('flex');
+                }
+            }
+
+            function compressImage(file) {
+                return new Promise(function (resolve, reject) {
+                    var img = new Image();
+                    var tempUrl = URL.createObjectURL(file);
+                    img.onload = function () {
+                        URL.revokeObjectURL(tempUrl);
+                        var w = img.naturalWidth || img.width;
+                        var h = img.naturalHeight || img.height;
+                        var maxDim = 512;
+                        if (w <= maxDim && h <= maxDim && file.size <= 300 * 1024) {
+                            resolve(file);
+                            return;
+                        }
+                        var scale = Math.min(1, maxDim / Math.max(w, h));
+                        var targetW = Math.max(1, Math.round(w * scale));
+                        var targetH = Math.max(1, Math.round(h * scale));
+                        var canvas = document.createElement('canvas');
+                        canvas.width = targetW;
+                        canvas.height = targetH;
+                        var ctx = canvas.getContext('2d');
+                        if (!ctx) {
+                            resolve(file);
+                            return;
+                        }
+                        ctx.drawImage(img, 0, 0, targetW, targetH);
+                        canvas.toBlob(function (blob) {
+                            if (!blob) {
+                                resolve(file);
+                                return;
+                            }
+                            if (blob.size > 1500 * 1024) {
+                                canvas.toBlob(function (smaller) {
+                                    var chosen = smaller || blob;
+                                    resolve(new File([chosen], 'avatar.jpg', { type: 'image/jpeg' }));
+                                }, 'image/jpeg', 0.7);
+                                return;
+                            }
+                            resolve(new File([blob], 'avatar.jpg', { type: 'image/jpeg' }));
+                        }, 'image/jpeg', 0.85);
+                    };
+                    img.onerror = function () {
+                        URL.revokeObjectURL(tempUrl);
+                        reject(new Error('invalid-image'));
+                    };
+                    img.src = tempUrl;
+                });
+            }
+
+            if (avatarInput && avatarPreview) {
+                avatarInput.addEventListener('change', function () {
+                    var file = avatarInput.files && avatarInput.files[0];
+                    if (!file) {
+                        resetPreview();
+                        return;
+                    }
+                    showClientError('');
+                    setPreviewUrl(URL.createObjectURL(file));
+
+                    if (!file.type || !file.type.startsWith('image/')) {
+                        showClientError('Please select a valid image file (JPG, PNG, or WebP).');
+                        return;
+                    }
+
+                    optimizing = true;
+                    if (submitBtn) {
+                        submitBtn.disabled = true;
+                        submitBtn.textContent = 'Optimizing image…';
+                    }
+
+                    compressImage(file).then(function (result) {
+                        if (result !== file && typeof DataTransfer !== 'undefined') {
+                            var dt = new DataTransfer();
+                            dt.items.add(result);
+                            avatarInput.files = dt.files;
+                            setPreviewUrl(URL.createObjectURL(result));
+                        }
+                        if (result.size > maxBytes) {
+                            showClientError('Image exceeds the 2 MB limit. Please choose a smaller JPG or PNG image.');
+                        } else if (avatarHelp) {
+                            var kb = Math.max(1, Math.round(result.size / 1024));
+                            avatarHelp.textContent = 'Ready to upload (' + kb + ' KB).';
+                        }
+                    }).catch(function () {
+                        if (file.size > maxBytes) {
+                            showClientError('Image exceeds the 2 MB limit. Please choose a smaller JPG or PNG image.');
+                        }
+                    }).finally(function () {
+                        optimizing = false;
+                        if (submitBtn) {
+                            submitBtn.disabled = false;
+                            submitBtn.textContent = 'Save changes';
+                        }
+                    });
+                });
+            }
+
+            if (form) {
+                form.addEventListener('submit', function (event) {
+                    if (optimizing || avatarHasError) {
+                        event.preventDefault();
+                        return;
+                    }
+                    var file = avatarInput && avatarInput.files && avatarInput.files[0];
+                    if (file && file.size > maxBytes) {
+                        event.preventDefault();
+                        showClientError('Image exceeds the 2 MB limit. Please choose a smaller JPG or PNG image.');
+                        return;
+                    }
+                    if (submitBtn) {
+                        submitBtn.disabled = true;
+                    }
+                });
+            }
+
             if (details && form && cancelBtn) {
                 cancelBtn.addEventListener('click', function () {
                     form.reset();
+                    resetPreview();
                     details.open = false;
+                });
+            }
+
+            if (pwForm) {
+                pwForm.addEventListener('submit', function () {
+                    if (pwSubmitBtn) {
+                        pwSubmitBtn.disabled = true;
+                    }
+                });
+            }
+
+            if (pwDetails && pwForm && pwCancelBtn) {
+                pwCancelBtn.addEventListener('click', function () {
+                    pwForm.reset();
+                    pwDetails.open = false;
                 });
             }
         })();

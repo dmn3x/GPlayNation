@@ -61,8 +61,8 @@
                         <div class="flex justify-between"><dt class="text-[12px] text-white/60">Harga item</dt><dd class="font-semibold text-white">{{ \App\Support\Money::format($trx->iap->price) }}</dd></div>
                     @else
                         <div class="flex justify-between"><dt class="text-[12px] text-white/60">Harga game</dt><dd class="font-semibold text-white">{{ \App\Support\Money::format($trx->game?->price ?? $trx->total) }}</dd></div>
-                        @if ($trx->game && bccomp((string) $trx->game->price, (string) $trx->total, 2) > 0)
-                            <div class="flex justify-between"><dt class="text-[12px] text-white/60">Diskon</dt><dd class="font-semibold text-[#30D158]">-{{ \App\Support\Money::format(bcsub((string) $trx->game->price, (string) $trx->total, 2)) }}</dd></div>
+                        @if ($trx->game && \App\Support\Money::compare((string) $trx->game->price, (string) $trx->total) > 0)
+                            <div class="flex justify-between"><dt class="text-[12px] text-white/60">Diskon</dt><dd class="font-semibold text-[#30D158]">-{{ \App\Support\Money::format(\App\Support\Money::sub((string) $trx->game->price, (string) $trx->total)) }}</dd></div>
                         @endif
                     @endif
                     <div class="flex justify-between"><dt class="text-[12px] text-white/60">Biaya layanan</dt><dd class="font-semibold text-white">{{ \App\Support\Money::format(0) }}</dd></div>

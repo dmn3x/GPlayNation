@@ -23,24 +23,43 @@ class ProfileController extends Controller
     public function update(ProfileUpdateRequest $request): RedirectResponse // SRS 3.1.1.3
     {
         $user = $request->user();
-        $data = $request->safe()->only(['name']);
+        $isPasswordSection = $request->input('_profile_section') === 'password';
+        $data = [];
 
-        if ($request->hasFile('avatar')) {
-            $oldAvatar = $user->avatar_path;
-            $data['avatar_path'] = Media::store($request->file('avatar'), 'avatars');
+        if (! $isPasswordSection) {
+            $data = $request->safe()->only(['name']);
+
+            if ($request->hasFile('avatar')) {
+                $oldAvatar = $user->avatar_path;
+                $data['avatar_path'] = Media::store($request->file('avatar'), 'avatars');
+            }
         }
 
-        if ($request->filled('password')) {
-            $data['password'] = $request->input('password');
+        $newPassword = $request->input('password');
+        $passwordChanged = is_string($newPassword) && $newPassword !== '';
+
+        if ($passwordChanged) {
+            $data['password'] = $newPassword;
         }
 
         $user->update($data);
 
-        if (isset($oldAvatar) && $oldAvatar !== $data['avatar_path']) {
+        if ($passwordChanged) {
+            $driver = auth()->getDefaultDriver();
+            $request->session()->put('password_hash_'.$driver, $user->getAuthPassword());
+        }
+
+        if (isset($oldAvatar) && $oldAvatar !== ($data['avatar_path'] ?? null)) {
             Media::delete($oldAvatar);
         }
 
-        return redirect()->route('profile.show')->with('success', 'Profile updated.');
+        $message = match (true) {
+            $isPasswordSection => 'Password updated.',
+            $passwordChanged => 'Profile updated. Password changed.',
+            default => 'Profile updated.',
+        };
+
+        return redirect()->route('profile.show')->with('success', $message);
     }
 
     public function showcase(Library $library): RedirectResponse // SRS 4.1

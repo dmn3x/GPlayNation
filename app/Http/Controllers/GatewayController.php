@@ -11,9 +11,13 @@ use Illuminate\View\View;
 
 class GatewayController extends Controller
 {
-    public function show(Transaksi $transaksi): View
+    public function show(Transaksi $transaksi): View|RedirectResponse
     {
         $this->authorizeOwner($transaksi);
+
+        if ($transaksi->isFinal()) {
+            return redirect()->route('checkout.result', $transaksi->order_id);
+        }
 
         return view('gateway.show', [
             'trx' => $transaksi->load('game', 'iap'),

@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Komisi extends Model
 {
@@ -23,5 +24,10 @@ class Komisi extends Model
     public function admin(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function komisiTransaksis(): HasMany
+    {
+        return $this->hasMany(KomisiTransaksi::class);
     }
 }

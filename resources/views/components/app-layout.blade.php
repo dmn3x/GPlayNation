@@ -22,7 +22,11 @@
             @auth
                 <details class="relative ml-auto lg:ml-0">
                     <summary class="flex cursor-pointer list-none items-center gap-2 rounded-full px-2 py-1.5 hover:bg-elevated md:px-3 [&::-webkit-details-marker]:hidden">
-                        <span class="flex h-9 w-9 items-center justify-center rounded-full bg-accent text-sm font-semibold">{{ strtoupper(mb_substr(auth()->user()->name, 0, 1)) }}</span>
+                        @if (auth()->user()->avatar_path)
+                            <img src="{{ \App\Support\Media::url(auth()->user()->avatar_path) }}" alt="{{ auth()->user()->name }}" class="h-9 w-9 rounded-full object-cover">
+                        @else
+                            <span class="flex h-9 w-9 items-center justify-center rounded-full bg-accent text-sm font-semibold">{{ strtoupper(mb_substr(auth()->user()->name, 0, 1)) }}</span>
+                        @endif
                         <span class="hidden text-[16.2px] font-medium sm:inline">{{ auth()->user()->name }}</span>
                     </summary>
                     <div class="absolute right-0 z-50 mt-2 w-56 overflow-hidden rounded-xl border border-border bg-bg shadow-lg">

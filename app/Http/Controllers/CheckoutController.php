@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\GameStatus;
 use App\Enums\TransaksiStatus;
 use App\Models\Game;
 use App\Models\Iap;
@@ -33,7 +34,8 @@ class CheckoutController extends Controller
         } else {
             $iap = Iap::where('is_active', true)->findOrFail($id);
             $game = $iap->game;
-            $ownsBase = Library::where('user_id', $user->id)->where('game_id', $game->id)->exists();
+            $ownsBase = $game !== null && Library::where('user_id', $user->id)->where('game_id', $game->id)->exists();
+            abort_unless($game !== null && ($game->status === GameStatus::Published || $ownsBase), 404);
             if (! $ownsBase && ! $game->isFree()) {
                 return redirect()->route('store.show', $game->slug)->with('error', 'You need the base game before buying add-ons.');
             }
@@ -66,6 +68,9 @@ class CheckoutController extends Controller
     public function pay(Request $request, Transaksi $transaksi): RedirectResponse
     {
         abort_unless($transaksi->user_id === auth()->id(), 403);
+        if ($transaksi->isFinal()) {
+            return redirect()->route('checkout.result', $transaksi->order_id);
+        }
         $request->validate(['agreement' => ['accepted']]);
 
         $method = $request->input('method', 'e_wallet');
