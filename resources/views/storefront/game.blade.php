@@ -7,12 +7,11 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="min-h-screen bg-bg text-fg font-sans antialiased">
+    @include('partials.slim-header', ['active' => 'store'])
+
     <div class="flex flex-col lg:flex-row">
-        <aside class="hidden w-[192px] shrink-0 flex-col border-r border-[#222224] bg-bg p-4 lg:sticky lg:top-0 lg:flex lg:h-screen">
-            <a href="{{ route('home') }}" class="mb-6 flex items-center p-2" aria-label="GPlayNation home">
-                <x-logo class="h-7 w-auto" />
-            </a>
-            <nav class="flex flex-col gap-1">
+        <aside class="hidden w-[224px] shrink-0 flex-col border-r border-[#222224] bg-bg p-4 lg:sticky lg:top-20 lg:flex lg:h-[calc(100dvh-5rem)]">
+            <nav aria-label="Store sections" class="flex flex-1 flex-col gap-1 overflow-y-auto">
                 @php
                     $nav = [
                         ['label' => 'Home', 'icon' => 'home', 'url' => route('home'), 'active' => false],
@@ -32,14 +31,21 @@
                     </a>
                 @endforeach
             </nav>
+            <div class="mt-auto shrink-0 border-t border-[#222224] pt-3">
+                <a href="{{ route('store.index') }}" class="flex h-[38px] items-center justify-center gap-2 rounded-xl border border-[#27282A] bg-[#161618] px-3 text-[13px] font-medium text-white/80 transition hover:border-[#3A3B3F] hover:text-white">
+                    <x-icon name="chevron-left" class="h-4 w-4" /> Back to Store
+                </a>
+            </div>
         </aside>
 
         <main class="min-w-0 flex-1">
-            <div class="flex items-center gap-3 overflow-x-auto border-b border-[#222224] p-3 lg:hidden">
-                <a href="{{ route('home') }}" class="whitespace-nowrap rounded-lg px-3 py-2 text-sm text-white/60 hover:bg-white/5 hover:text-white">Home</a>
-                <a href="{{ route('store.index') }}" class="whitespace-nowrap rounded-lg px-3 py-2 text-sm text-white/60 hover:bg-white/5 hover:text-white">Categories</a>
-                <a href="{{ route('store.index', ['sort' => 'price_asc']) }}" class="whitespace-nowrap rounded-lg px-3 py-2 text-sm text-white/60 hover:bg-white/5 hover:text-white">Price</a>
-                <a href="{{ route('store.index', ['sort' => 'newest']) }}" class="whitespace-nowrap rounded-lg px-3 py-2 text-sm text-white/60 hover:bg-white/5 hover:text-white">New Releases</a>
+            <div class="flex flex-wrap items-center gap-2 border-b border-[#222224] p-3 lg:hidden">
+                <a href="{{ route('store.index') }}" class="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#27282A] bg-[#161618] px-3 py-1.5 text-sm font-medium text-white/80 transition hover:text-white">
+                    <x-icon name="chevron-left" class="h-4 w-4" /> Back to Store
+                </a>
+                <a href="{{ route('store.index') }}" class="whitespace-nowrap rounded-lg px-3 py-1.5 text-sm text-white/60 hover:bg-white/5 hover:text-white">Categories</a>
+                <a href="{{ route('store.index', ['sort' => 'price_asc']) }}" class="whitespace-nowrap rounded-lg px-3 py-1.5 text-sm text-white/60 hover:bg-white/5 hover:text-white">Price</a>
+                <a href="{{ route('store.index', ['sort' => 'newest']) }}" class="whitespace-nowrap rounded-lg px-3 py-1.5 text-sm text-white/60 hover:bg-white/5 hover:text-white">New Releases</a>
             </div>
             <section class="relative h-[220px] overflow-hidden sm:h-[256px]">
                 <img src="{{ \App\Support\Media::url($game->cover_path) }}" alt="{{ $game->name }} banner" class="absolute inset-0 h-full w-full object-cover">
@@ -126,17 +132,17 @@
                     <div class="text-[30px] font-bold leading-[36px] text-white"><x-price :game="$game" /></div>
 
                     <div class="mt-6 space-y-3">
-                        <div class="flex h-[42px] items-center justify-between rounded-2xl border border-[#222224] bg-[#0F0F10] px-4 text-[14px]">
-                            <span class="text-white/80">Standard Edition</span>
-                            <x-icon name="chevron-down" class="h-4 w-4 text-white/40" />
+                        <div class="flex h-[42px] items-center justify-between rounded-2xl border border-[#222224] bg-[#0F0F10] px-4 text-[13px]">
+                            <span class="text-white/50">Edition</span>
+                            <span class="font-medium text-white/90">Standard Edition</span>
                         </div>
-                        <button type="button" data-cart-soon class="flex h-[42px] w-full items-center justify-center rounded-2xl border border-[#27282A] text-[14px] font-medium text-white transition hover:bg-[#222224]">
-                            Add to Cart
-                        </button>
                         @if ($inLibrary || $game->isFree())
                             <a href="{{ route('games.download', $game->slug) }}"
                                class="flex h-[42px] items-center justify-center rounded-2xl bg-[#1D4ED8] text-[14px] font-medium text-white transition hover:brightness-110">Download</a>
                         @else
+                            <button type="button" data-cart-soon class="flex h-[42px] w-full items-center justify-center rounded-2xl border border-[#27282A] text-[14px] font-medium text-white transition hover:bg-[#222224]">
+                                Add to Cart
+                            </button>
                             <button type="button" data-open-buy class="flex h-[42px] w-full items-center justify-center rounded-2xl bg-[#1D4ED8] text-[14px] font-medium text-white shadow-[0_0_15px_rgba(29,78,216,0.3)] transition hover:brightness-110 hover:shadow-[0_0_30px_rgba(29,78,216,0.55)]">Buy Now</button>
                         @endif
                         @auth

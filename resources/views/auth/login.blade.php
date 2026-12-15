@@ -60,6 +60,9 @@
         </div>
 
         <p class="flex justify-center px-[21.6px] pt-[40.5px] text-[16.2px] leading-[21.6px] text-white/40">Don't have an account?&nbsp;<a href="{{ route('register') }}" class="text-[#1D4ED8] hover:underline">Sign Up</a></p>
+        <a href="{{ route('home') }}" class="mt-4 flex items-center justify-center gap-1.5 text-[13px] text-white/50 transition hover:text-white">
+            <x-icon name="chevron-left" class="h-4 w-4" /> Back to Home
+        </a>
     </x-auth-shell>
 
     <div id="social-soon" class="pointer-events-none fixed inset-x-0 bottom-6 z-50 hidden justify-center" role="status">

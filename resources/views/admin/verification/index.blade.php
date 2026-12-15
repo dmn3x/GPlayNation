@@ -4,14 +4,15 @@
         <p class="mt-1 text-sm text-white/50">Setujui atau tolak pendaftaran developer.</p>
     </div>
 
-    <div class="mt-6 flex gap-2">
-        <a href="{{ route('admin.verification.index', ['tab' => 'pending']) }}" @class(['btn-ghost px-4 py-2 text-sm', 'btn-primary' => $tab !== 'rejected'])>Pending</a>
+    <div class="mt-6 flex flex-wrap gap-2">
+        <a href="{{ route('admin.verification.index', ['tab' => 'pending']) }}" @class(['btn-ghost px-4 py-2 text-sm', 'btn-primary' => $tab === 'pending'])>Pending</a>
+        <a href="{{ route('admin.verification.index', ['tab' => 'active']) }}" @class(['btn-ghost px-4 py-2 text-sm', 'btn-primary' => $tab === 'active'])>Approved</a>
         <a href="{{ route('admin.verification.index', ['tab' => 'rejected']) }}" @class(['btn-ghost px-4 py-2 text-sm', 'btn-primary' => $tab === 'rejected'])>Rejected</a>
     </div>
 
     <div class="card mt-4 overflow-x-auto" tabindex="0" role="region" aria-label="Developer verification queue">
         @if ($developers->isEmpty())
-            <p class="p-5 text-subtle">{{ $tab === 'rejected' ? 'No rejected developers.' : 'No pending developers.' }}</p>
+            <p class="p-5 text-subtle">{{ match ($tab) { 'active' => 'No approved developers.', 'rejected' => 'No rejected developers.', default => 'No pending developers.' } }}</p>
         @else
             <table class="w-full min-w-[640px] text-left text-[15px]">
                 <thead>
@@ -37,28 +38,32 @@
                                 <td class="px-4 py-3 text-danger">{{ $dev->rejection_reason }}</td>
                             @endif
                             <td class="px-4 py-3">
-                                <div class="flex flex-wrap items-center gap-2">
-                                    <form method="POST" action="{{ route('admin.verification.update', $dev) }}">
-                                        @csrf
-                                        <input type="hidden" name="action" value="approve">
-                                        <button class="btn-primary px-3 py-1.5 text-sm">Approve</button>
-                                    </form>
-                                    @if ($tab !== 'rejected')
-                                        <details @if ($errors->has('reason') && (int) old('reject_user_id') === $dev->id) open @endif>
-                                            <summary class="btn-ghost cursor-pointer px-3 py-1.5 text-sm">Reject</summary>
-                                            <form method="POST" action="{{ route('admin.verification.update', $dev) }}" class="mt-2 flex flex-col gap-2">
-                                                @csrf
-                                                <input type="hidden" name="action" value="reject">
-                                                <input type="hidden" name="reject_user_id" value="{{ $dev->id }}">
-                                                <textarea name="reason" rows="2" required maxlength="500" placeholder="Rejection reason" class="input w-64 text-sm">{{ (int) old('reject_user_id') === $dev->id ? old('reason') : '' }}</textarea>
-                                                @if ((int) old('reject_user_id') === $dev->id)
-                                                    @error('reason')<p class="text-sm text-danger">{{ $message }}</p>@enderror
-                                                @endif
-                                                <button class="btn-ghost w-fit px-3 py-1.5 text-sm text-danger">Confirm reject</button>
-                                            </form>
-                                        </details>
-                                    @endif
-                                </div>
+                                @if ($tab === 'active')
+                                    <span class="inline-flex items-center rounded-full bg-[#30D158]/15 px-2.5 py-0.5 text-xs font-medium text-[#30D158]">Active</span>
+                                @else
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <form method="POST" action="{{ route('admin.verification.update', $dev) }}">
+                                            @csrf
+                                            <input type="hidden" name="action" value="approve">
+                                            <button class="btn-primary px-3 py-1.5 text-sm">Approve</button>
+                                        </form>
+                                        @if ($tab !== 'rejected')
+                                            <details @if ($errors->has('reason') && (int) old('reject_user_id') === $dev->id) open @endif>
+                                                <summary class="btn-ghost cursor-pointer px-3 py-1.5 text-sm">Reject</summary>
+                                                <form method="POST" action="{{ route('admin.verification.update', $dev) }}" class="mt-2 flex flex-col gap-2">
+                                                    @csrf
+                                                    <input type="hidden" name="action" value="reject">
+                                                    <input type="hidden" name="reject_user_id" value="{{ $dev->id }}">
+                                                    <textarea name="reason" rows="2" required maxlength="500" placeholder="Rejection reason" class="input w-64 text-sm">{{ (int) old('reject_user_id') === $dev->id ? old('reason') : '' }}</textarea>
+                                                    @if ((int) old('reject_user_id') === $dev->id)
+                                                        @error('reason')<p class="text-sm text-danger">{{ $message }}</p>@enderror
+                                                    @endif
+                                                    <button class="btn-ghost w-fit px-3 py-1.5 text-sm text-danger">Confirm reject</button>
+                                                </form>
+                                            </details>
+                                        @endif
+                                    </div>
+                                @endif
                             </td>
                         </tr>
                     @endforeach

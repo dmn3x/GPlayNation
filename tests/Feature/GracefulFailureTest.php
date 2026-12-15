@@ -5,6 +5,9 @@ namespace Tests\Feature;
 use App\Enums\GameStatus;
 use App\Enums\TransaksiStatus;
 use App\Models\Game;
+use App\Models\Post;
+use App\Models\PostVote;
+use App\Models\Tag;
 use App\Models\Transaksi;
 use App\Models\User;
 use App\Support\Media;
@@ -203,5 +206,51 @@ class GracefulFailureTest extends TestCase
             ->assertSee('.zip', false)
             ->assertSee('.jpg', false)
             ->assertSee('The file field must be a file of type: zip, 7z, rar, gz.', false);
+    }
+
+    public function test_store_accordions_back_links_community_sort_and_admin_polish(): void
+    {
+        Tag::create(['name' => 'pixel-art']);
+        $game = Game::factory()->published()->create(['name' => 'Nusantara Hero']);
+
+        $this->get('/store')
+            ->assertOk()
+            ->assertSee('gpn-accordion', false)
+            ->assertSee('<summary', false)
+            ->assertSee('Categories', false)
+            ->assertSee('Price', false)
+            ->assertSee('Tags', false)
+            ->assertSee('Back', false);
+
+        $this->get('/store/'.$game->slug)
+            ->assertOk()
+            ->assertSee('Back to Store', false);
+
+        $user = User::factory()->create();
+        $lowPost = Post::factory()->create(['user_id' => $user->id, 'body' => 'Fresh #gamelokal post', 'hashtags' => ['gamelokal'], 'created_at' => now()]);
+        $topPost = Post::factory()->create(['user_id' => $user->id, 'body' => 'Popular #gamelokal post', 'hashtags' => ['gamelokal'], 'created_at' => now()->subHour()]);
+        PostVote::factory()->create(['post_id' => $topPost->id, 'value' => 1]);
+        PostVote::factory()->create(['post_id' => $topPost->id, 'user_id' => User::factory()->create()->id, 'value' => 1]);
+        PostVote::factory()->create(['post_id' => $lowPost->id, 'user_id' => $user->id, 'value' => -1]);
+
+        $this->get('/community?tag=gamelokal')
+            ->assertOk()
+            ->assertSee('Clear filter', false)
+            ->assertSeeInOrder(['Fresh #gamelokal post', 'Popular #gamelokal post']);
+
+        $this->get('/community?sort=top')
+            ->assertOk()
+            ->assertSeeInOrder(['Popular #gamelokal post', 'Fresh #gamelokal post']);
+
+        $admin = User::factory()->admin()->create();
+        $activeDev = User::factory()->verifiedDeveloper()->create(['name' => 'Active Studio Owner']);
+
+        $this->actingAs($admin)->get('/admin/verification?tab=active')
+            ->assertOk()
+            ->assertSee('Active Studio Owner', false);
+
+        $this->actingAs($admin)->get('/admin/commission')
+            ->assertOk()
+            ->assertDontSee('komisi_transaksi', false);
     }
 }

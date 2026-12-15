@@ -7,18 +7,20 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="min-h-screen bg-bg text-fg font-sans antialiased">
-    <section class="relative flex min-h-[560px] flex-col justify-end overflow-hidden pb-20 pt-28 sm:min-h-[640px] md:h-[932px] md:justify-normal md:pb-0 md:pt-0">
-        @if ($hero?->cover_path)
-            <img src="{{ \App\Support\Media::url($hero->cover_path) }}" alt="" aria-hidden="true" class="absolute inset-0 h-full w-full object-cover opacity-60">
-        @else
-            <div class="absolute inset-0 bg-[#0F0F10]"></div>
-            <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_30%_30%,rgba(29,78,216,0.22),transparent_55%)]"></div>
-            <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_80%_80%,rgba(40,123,247,0.10),transparent_50%)]"></div>
-        @endif
-        <div class="absolute inset-0 bg-gradient-to-b from-[#0F0F10] via-[#0F0F10]/80 to-transparent"></div>
-        <div class="absolute inset-0 bg-gradient-to-r from-[#0F0F10] via-black/75 to-transparent"></div>
+    <section class="relative flex min-h-[560px] flex-col justify-end pb-20 pt-28 sm:min-h-[640px] md:h-[932px] md:justify-normal md:pb-0 md:pt-0">
+        <div class="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+            @if ($hero?->cover_path)
+                <img src="{{ \App\Support\Media::url($hero->cover_path) }}" alt="" aria-hidden="true" class="absolute inset-0 h-full w-full object-cover opacity-60">
+            @else
+                <div class="absolute inset-0 bg-[#0F0F10]"></div>
+                <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_30%_30%,rgba(29,78,216,0.22),transparent_55%)]"></div>
+                <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_80%_80%,rgba(40,123,247,0.10),transparent_50%)]"></div>
+            @endif
+            <div class="absolute inset-0 bg-gradient-to-b from-[#0F0F10] via-[#0F0F10]/80 to-transparent"></div>
+            <div class="absolute inset-0 bg-gradient-to-r from-[#0F0F10] via-black/75 to-transparent"></div>
+        </div>
 
-        <div class="absolute inset-x-0 top-0">
+        <div class="absolute inset-x-0 top-0 z-30">
             @include('partials.marketing-header', ['active' => 'store'])
         </div>
 
@@ -105,6 +107,26 @@
             })();
         </script>
     @endif
+
+    <footer class="border-t border-[#222224] bg-[#0F0F10]">
+        <div class="mx-auto flex max-w-[1440px] flex-col gap-4 px-4 py-8 sm:flex-row sm:items-center sm:justify-between md:px-12">
+            <div class="flex items-center gap-3">
+                <a href="{{ route('home') }}" class="flex items-center gap-2" aria-label="GPlayNation home">
+                    <x-logo class="h-6 w-auto" />
+                </a>
+                <span class="text-sm text-white/50">© {{ date('Y') }} GPlayNation</span>
+            </div>
+            <nav aria-label="Footer" class="flex flex-wrap items-center gap-5 text-sm text-white/60">
+                <a href="{{ route('store.index') }}" class="transition hover:text-white">Store</a>
+                <a href="{{ route('community.index') }}" class="transition hover:text-white">Community</a>
+                @auth
+                    <a href="{{ route('profile.show') }}" class="transition hover:text-white">Profile</a>
+                @else
+                    <a href="{{ route('login') }}" class="transition hover:text-white">Sign In</a>
+                @endauth
+            </nav>
+        </div>
+    </footer>
 
     <x-toasts />
 </body>

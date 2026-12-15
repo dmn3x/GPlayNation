@@ -9,6 +9,11 @@
 <body class="min-h-screen bg-bg font-sans text-fg antialiased">
     <main class="mx-auto flex min-h-screen max-w-lg items-center px-6 py-12">
         <div class="w-full space-y-6">
+            <div>
+                <a href="{{ route('checkout.summary', $trx->order_id) }}" class="inline-flex items-center gap-1.5 text-sm text-subtle transition hover:text-fg">
+                    <x-icon name="chevron-left" class="h-4 w-4" /> Back to checkout
+                </a>
+            </div>
             <div class="flex items-center justify-center">
                 <span class="rounded-full bg-elevated px-4 py-1.5 text-center text-sm font-semibold uppercase tracking-wide text-amber-400">
                     SIMULATED PAYMENT — GPlayNation Dev Gateway
@@ -59,7 +64,7 @@
                         @csrf
                         <input type="hidden" name="method" value="e_wallet">
                         <input type="hidden" name="outcome" value="deny">
-                        <button type="submit" class="btn-ghost w-full !border-danger !text-danger hover:!border-danger">
+                        <button type="submit" class="btn-ghost w-full !border-[#FF6467]/60 !bg-[#E7000B]/15 !text-[#FF8A8C] hover:!border-[#FF6467] hover:!bg-[#E7000B]/25">
                             <x-icon name="x" class="h-5 w-5" /> Fail
                         </button>
                     </form>

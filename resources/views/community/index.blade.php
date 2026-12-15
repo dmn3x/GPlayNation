@@ -18,18 +18,19 @@
 
     <main class="mx-auto flex max-w-[1446px] flex-col items-stretch gap-5 px-4 py-6 lg:flex-row lg:items-start lg:px-8 lg:py-8">
         <aside class="hidden w-[260px] shrink-0 space-y-6 lg:block">
-            <nav class="rounded-2xl border border-[#222224] bg-[#161618] p-3">
-                @php
-                    $items = [
-                        ['label' => 'Home', 'icon' => 'home', 'active' => true],
-                        ['label' => 'Popular', 'icon' => 'star', 'active' => false],
-                        ['label' => 'Explore', 'icon' => 'search', 'active' => false],
-                        ['label' => 'Achievements', 'icon' => 'shield', 'active' => false],
-                        ['label' => 'Saved', 'icon' => 'heart', 'active' => false],
-                    ];
-                @endphp
-                @foreach ($items as $item)
-                    <a href="{{ route('community.index') }}"
+            @php
+                $activeTag = $activeTag ?? null;
+                $sort = $sort ?? 'new';
+                $navItems = [
+                    ['label' => 'Home', 'icon' => 'home', 'url' => route('community.index'), 'active' => $sort !== 'top' && ! filled($activeTag)],
+                    ['label' => 'Popular', 'icon' => 'star', 'url' => route('community.index', array_filter(['tag' => $activeTag, 'sort' => 'top'])), 'active' => $sort === 'top'],
+                    ['label' => 'Explore Store', 'icon' => 'search', 'url' => route('store.index'), 'active' => false],
+                ];
+            @endphp
+            <nav aria-label="Community navigation" class="rounded-2xl border border-[#222224] bg-[#161618] p-3">
+                @foreach ($navItems as $item)
+                    <a href="{{ $item['url'] }}"
+                       @if ($item['active']) aria-current="page" @endif
                        @class(['flex h-[43px] items-center gap-3 rounded-xl px-3.5 text-[15px] font-medium transition',
                                'bg-[#1D4ED8]/15 text-white' => $item['active'],
                                'text-white/70 hover:bg-[#1D4ED8]/5 hover:text-white' => ! $item['active']])>
@@ -41,27 +42,19 @@
 
             <div class="rounded-2xl border border-[#222224] bg-[#161618] p-4">
                 <div class="mb-3.5 flex items-center justify-between">
-                    <span class="text-[12px] text-white/50">My Groups</span>
-                    <span class="grid h-6 w-6 place-items-center rounded-full bg-white/5 text-white/60"><x-icon name="plus" class="h-3.5 w-3.5" /></span>
+                    <span class="text-[12px] text-white/50">Featured Hubs</span>
                 </div>
                 <div class="space-y-2.5">
-                    @foreach ([['Ananta\'s Quest', '412K members'], ['Cosmic Drift', '208K members'], ['Forge of Echoes', '94K members'], ['Verdant Isles', '61K members']] as [$name, $members])
-                        <a href="{{ route('community.index') }}" class="flex items-center gap-2.5 rounded-xl p-1.5 transition hover:bg-[#222224]">
-                            <span class="h-9 w-9 rounded-lg bg-gradient-to-br from-[#1D4ED8] to-[#287BF7]"></span>
+                    @foreach ([['#gamelokal', 'Indonesian Indie Scene', 'gamelokal'], ['#horror-id', 'Horror & Survival Fans', 'horror-id'], ['#pixel-art', 'Retro & Pixel Art', 'pixel-art']] as [$label, $subtitle, $hubTag])
+                        <a href="{{ route('community.index', ['tag' => $hubTag]) }}" class="flex items-center gap-2.5 rounded-xl p-1.5 transition hover:bg-[#222224]">
+                            <span class="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-[#1D4ED8] to-[#287BF7] text-sm font-semibold text-white">#</span>
                             <span class="min-w-0">
-                                <span class="block truncate text-[14px] font-medium text-white">{{ $name }}</span>
-                                <span class="block text-[12px] font-medium text-white/50">{{ $members }}</span>
+                                <span class="block truncate text-[14px] font-medium text-white">{{ $label }}</span>
+                                <span class="block truncate text-[12px] font-medium text-white/50">{{ $subtitle }}</span>
                             </span>
                         </a>
                     @endforeach
                 </div>
-            </div>
-
-            <div class="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#1D4ED8] to-[#0F0F10] p-6">
-                <div class="absolute -right-8 -top-8 h-[120px] w-[120px] rounded-full bg-white/10"></div>
-                <h3 class="text-[16px] font-medium text-white">Create a Group</h3>
-                <p class="mt-1.5 text-[13px] leading-[18px] text-white/70">Start a community around your favorite world.</p>
-                <a href="{{ route('community.index') }}" class="mt-4 inline-flex h-9 items-center rounded-full bg-white px-6 text-[13px] font-medium text-[#1D4ED8]">Get Started</a>
             </div>
         </aside>
 
@@ -133,16 +126,33 @@
                 </div>
             @endauth
 
-            <div class="flex items-center gap-3 overflow-x-auto rounded-2xl border border-[#222224] bg-[#161618] p-1.5 sm:gap-5">
-                <span class="flex h-[33px] shrink-0 items-center gap-2.5 rounded-[10px] bg-[#1D4ED8] px-6 text-[14px] font-medium sm:px-9">Hot</span>
-                <span class="shrink-0 text-[14px] font-medium text-white/60">New</span>
-                <span class="shrink-0 text-[14px] font-medium text-white/60">Top</span>
-                <span class="shrink-0 text-[14px] font-medium text-white/60">Rising</span>
-                <span class="ml-auto hidden shrink-0 text-[13px] text-white/40 md:inline">Showing posts from your communities</span>
+            <div class="flex flex-wrap items-center gap-2 rounded-2xl border border-[#222224] bg-[#161618] p-1.5">
+                <a href="{{ route('community.index', array_filter(['tag' => $activeTag])) }}"
+                   @if ($sort !== 'top') aria-current="page" @endif
+                   @class([
+                       'flex h-[33px] shrink-0 items-center rounded-[10px] px-5 text-[14px] font-medium transition',
+                       'bg-[#1D4ED8] text-white' => $sort !== 'top',
+                       'text-white/60 hover:bg-white/5 hover:text-white' => $sort === 'top',
+                   ])>New</a>
+                <a href="{{ route('community.index', array_filter(['tag' => $activeTag, 'sort' => 'top'])) }}"
+                   @if ($sort === 'top') aria-current="page" @endif
+                   @class([
+                       'flex h-[33px] shrink-0 items-center rounded-[10px] px-5 text-[14px] font-medium transition',
+                       'bg-[#1D4ED8] text-white' => $sort === 'top',
+                       'text-white/60 hover:bg-white/5 hover:text-white' => $sort !== 'top',
+                   ])>Top</a>
+                <span class="ml-auto hidden shrink-0 pr-2 text-[13px] text-white/40 md:inline">Showing {{ $sort === 'top' ? 'top voted' : 'newest' }} community posts</span>
             </div>
 
+            @if (filled($activeTag))
+                <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#1D4ED8]/40 bg-[#1D4ED8]/10 px-4 py-3">
+                    <p class="text-[14px] text-white">Filtering by <span class="font-semibold text-[#60A5FA]">#{{ $activeTag }}</span></p>
+                    <a href="{{ route('community.index', array_filter(['sort' => $sort === 'top' ? 'top' : null])) }}" class="rounded-lg border border-white/15 bg-black/30 px-3 py-1.5 text-[12px] font-medium text-white transition hover:bg-white/10">Clear filter</a>
+                </div>
+            @endif
+
             @forelse ($posts as $post)
-                <article class="flex overflow-hidden rounded-2xl border border-[#222224] bg-[#161618]">
+                <article id="post-{{ $post->id }}" class="flex overflow-hidden rounded-2xl border border-[#222224] bg-[#161618]">
                     <div class="flex w-[52px] shrink-0 flex-col items-center gap-1 border-r border-[#222224] bg-[#131315] py-4">
                         @php $myVote = auth()->check() ? $post->votes->where('user_id', auth()->id())->first()?->value : null; @endphp
                         @auth
@@ -176,9 +186,9 @@
                             <span class="text-white">{{ $post->user->name }}</span>
                             <span class="text-white/40">·</span>
                             <span class="text-white/50">{{ $post->created_at->diffForHumans() }}</span>
-                            @if ($post->hashtags)
-                                <span class="rounded-full bg-[#1D4ED8]/15 px-2 py-0.5 text-[11px] text-[#60A5FA]">#{{ $post->hashtags[0] ?? '' }}</span>
-                            @endif
+                            @foreach ($post->hashtags ?? [] as $hashtag)
+                                <a href="{{ route('community.index', ['tag' => $hashtag]) }}" class="rounded-full bg-[#1D4ED8]/15 px-2 py-0.5 text-[11px] text-[#60A5FA] transition hover:bg-[#1D4ED8]/30">#{{ $hashtag }}</a>
+                            @endforeach
                         </div>
                         <p class="mt-3 text-[15px] leading-[22px] text-white/70">{{ $post->body }}</p>
                         @if ($post->image_path)
@@ -187,15 +197,19 @@
                             </div>
                         @endif
                         <div class="mt-3.5 flex flex-wrap items-center gap-1">
-                            <span class="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[13px] font-medium text-white/60 transition hover:bg-[#222224]"><x-icon name="users" class="h-4 w-4" /> Comments</span>
-                            <span class="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[13px] font-medium text-white/60 transition hover:bg-[#222224]"><x-icon name="upload" class="h-4 w-4" /> Share</span>
-                            <span class="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[13px] font-medium text-white/60 transition hover:bg-[#222224]"><x-icon name="heart" class="h-4 w-4" /> Save</span>
+                            <button type="button" data-share-url="{{ route('community.index') }}#post-{{ $post->id }}" class="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[13px] font-medium text-white/60 transition hover:bg-[#222224] hover:text-white">
+                                <x-icon name="upload" class="h-4 w-4" /> Share
+                            </button>
                         </div>
                     </div>
                 </article>
             @empty
                 <div class="rounded-2xl border border-[#222224] bg-[#161618] px-8 py-16 text-center text-white/60">
-                    No posts yet. Be the first to share something.
+                    @if (filled($activeTag))
+                        No posts found for #{{ $activeTag }}.
+                    @else
+                        No posts yet. Be the first to share something.
+                    @endif
                 </div>
             @endforelse
 
@@ -210,7 +224,7 @@
                         <span class="w-4 shrink-0 text-[12px] text-white/40">{{ $loop->iteration }}</span>
                         <span class="min-w-0 flex-1">
                             <span class="block truncate text-[14px] font-medium text-white">#{{ $tag }}</span>
-                            <span class="block text-[12px] text-white/40">{{ $count }} posts</span>
+                            <span class="block text-[12px] text-white/40">{{ $count }} {{ \Illuminate\Support\Str::plural('post', $count) }} this week</span>
                         </span>
                     </a>
                 @empty
@@ -253,22 +267,42 @@
                 @endforelse
             </div>
         </aside>
-        <div id="join-soon" class="pointer-events-none fixed inset-x-0 bottom-6 z-50 hidden justify-center" role="status">
-            <p class="rounded-xl border border-[#27282A] bg-[#161618] px-5 py-2.5 text-[14px] text-white shadow-lg">Group memberships are coming soon.</p>
+        <div id="community-toast" class="pointer-events-none fixed inset-x-0 bottom-6 z-50 hidden justify-center" role="status">
+            <p id="community-toast-text" class="rounded-xl border border-[#27282A] bg-[#161618] px-5 py-2.5 text-[14px] text-white shadow-lg">Group memberships are coming soon.</p>
         </div>
         <script>
             (function () {
-                var note = document.getElementById('join-soon');
+                var note = document.getElementById('community-toast');
+                var noteText = document.getElementById('community-toast-text');
                 var timer = null;
+                function showNotice(message) {
+                    if (!note || !noteText) return;
+                    noteText.textContent = message;
+                    note.classList.remove('hidden');
+                    note.classList.add('flex');
+                    clearTimeout(timer);
+                    timer = setTimeout(function () {
+                        note.classList.add('hidden');
+                        note.classList.remove('flex');
+                    }, 2500);
+                }
                 document.querySelectorAll('[data-join-soon]').forEach(function (btn) {
                     btn.addEventListener('click', function () {
-                        note.classList.remove('hidden');
-                        note.classList.add('flex');
-                        clearTimeout(timer);
-                        timer = setTimeout(function () {
-                            note.classList.add('hidden');
-                            note.classList.remove('flex');
-                        }, 2500);
+                        showNotice('Group memberships are coming soon.');
+                    });
+                });
+                document.querySelectorAll('[data-share-url]').forEach(function (btn) {
+                    btn.addEventListener('click', function () {
+                        var url = btn.getAttribute('data-share-url') || window.location.href;
+                        if (navigator.clipboard && navigator.clipboard.writeText) {
+                            navigator.clipboard.writeText(url).then(function () {
+                                showNotice('Link copied!');
+                            }).catch(function () {
+                                showNotice('Share link: ' + url);
+                            });
+                        } else {
+                            showNotice('Share link: ' + url);
+                        }
                     });
                 });
             })();

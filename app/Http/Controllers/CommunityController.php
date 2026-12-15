@@ -17,8 +17,18 @@ class CommunityController extends Controller
 {
     public function index(): View
     {
-        $posts = Post::with('user', 'votes')->latest()
-            ->when(is_string($tag = request('tag')) && $tag !== '', fn ($q) => $q->whereJsonContains('hashtags', mb_strtolower($tag)))
+        $rawTag = request('tag');
+        $activeTag = is_string($rawTag) && trim($rawTag) !== '' ? mb_strtolower(trim($rawTag)) : null;
+        $sort = request('sort') === 'top' ? 'top' : 'new';
+
+        $query = Post::with('user', 'votes')
+            ->when($activeTag !== null, fn ($q) => $q->whereJsonContains('hashtags', $activeTag));
+
+        if ($sort === 'top') {
+            $query->orderByRaw('(SELECT COALESCE(SUM(value), 0) FROM post_votes WHERE post_votes.post_id = posts.id) DESC');
+        }
+
+        $posts = $query->latest()
             ->paginate(20)
             ->withQueryString(); // score via Post::getScoreAttribute()
 
@@ -38,7 +48,7 @@ class CommunityController extends Controller
             ->take(5)
             ->values();
 
-        return view('community.index', compact('posts', 'trending', 'topGames'));
+        return view('community.index', compact('posts', 'trending', 'topGames', 'activeTag', 'sort'));
     }
 
     public function store(PostRequest $request): RedirectResponse

@@ -36,11 +36,11 @@
     </div>
 
     <h2 class="section-heading mt-6">Promotions</h2>
-    <div class="card mt-3 overflow-hidden">
+    <div class="card mt-3 overflow-x-auto" tabindex="0" role="region" aria-label="Developer promotions">
         @if ($promotions->isEmpty())
             <p class="p-5 text-subtle">No promotions yet.</p>
         @else
-            <table class="w-full text-left text-[15px]">
+            <table class="w-full min-w-[540px] text-left text-[15px]">
                 <thead>
                     <tr class="border-b border-border text-sm text-faint">
                         <th class="px-4 py-3 font-medium">Game</th>

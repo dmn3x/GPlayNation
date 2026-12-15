@@ -7,8 +7,10 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="min-h-screen bg-bg text-fg font-sans antialiased">
+    @include('partials.slim-header', ['active' => 'store'])
+
     <div class="flex flex-col lg:flex-row">
-        <aside class="hidden w-[224px] shrink-0 border-r border-[#222224] bg-bg p-4 lg:sticky lg:top-0 lg:block lg:h-screen">
+        <aside class="hidden w-[240px] shrink-0 border-r border-[#222224] bg-bg p-4 lg:sticky lg:top-20 lg:flex lg:h-[calc(100dvh-5rem)] lg:flex-col">
             @php
                 $q = $filters['q'] ?? (is_string(request('q')) && trim(request('q')) !== '' ? trim(request('q')) : null);
                 $selectedGenre = $filters['genre'] ?? (is_string(request('genre')) && in_array(request('genre'), $genres, true) ? request('genre') : null);
@@ -25,7 +27,7 @@
                 ], fn ($v) => $v !== null && $v !== '');
                 $hasFilters = filled($q) || filled($selectedGenre) || filled($selectedPrice) || filled($selectedTag);
             @endphp
-            <div class="mb-6 flex items-center justify-between gap-2 p-1">
+            <div class="mb-4 flex shrink-0 items-center justify-between gap-2 p-1">
                 <div class="flex items-center gap-2">
                     <x-icon name="tags" class="h-4 w-4 text-white/90" />
                     <span class="text-[14px] font-semibold text-white/90">Filters</span>
@@ -35,91 +37,100 @@
                 @endif
             </div>
 
-            <form method="GET" action="{{ route('store.index') }}" id="store-filters">
-                @foreach (['q' => $q, 'tag' => $selectedTag, 'sort' => $sortParam] as $keep => $keepVal)
-                    @if (filled($keepVal))
-                        <input type="hidden" name="{{ $keep }}" value="{{ $keepVal }}">
-                    @endif
-                @endforeach
-                <div class="rounded-xl border border-[#222224] bg-[#161618] p-4">
-                    <div class="mb-3 flex items-center justify-between">
-                        <span class="text-[14px] font-medium text-white/80">Categories</span>
-                        <x-icon name="chevron-down" class="h-4 w-4 text-white/50" />
-                    </div>
-                    <div class="space-y-2">
-                        <label class="flex cursor-pointer items-center gap-2">
-                            <input type="radio" name="genre" value="" class="peer sr-only" @checked(! $selectedGenre) onchange="this.form.submit()">
-                            <span class="grid h-3.5 w-3.5 place-items-center rounded border border-[#27282A] bg-[#161618] peer-checked:border-[#1D4ED8] peer-checked:bg-[#1D4ED8]"></span>
-                            <span class="text-[12px] font-medium text-white/60">All</span>
-                        </label>
-                        @foreach ($genres as $genre)
+            <div class="min-h-0 flex-1 overflow-y-auto pr-1">
+                <form method="GET" action="{{ route('store.index') }}" id="store-filters">
+                    @foreach (['q' => $q, 'tag' => $selectedTag, 'sort' => $sortParam] as $keep => $keepVal)
+                        @if (filled($keepVal))
+                            <input type="hidden" name="{{ $keep }}" value="{{ $keepVal }}">
+                        @endif
+                    @endforeach
+                    <details open class="gpn-accordion group rounded-xl border border-[#222224] bg-[#161618] p-4">
+                        <summary class="flex cursor-pointer list-none select-none items-center justify-between text-[14px] font-medium text-white/80 transition hover:text-white [&::-webkit-details-marker]:hidden">
+                            <span>Categories</span>
+                            <x-icon name="chevron-down" class="h-4 w-4 text-white/50 transition-transform duration-200 group-open:rotate-180" />
+                        </summary>
+                        <div class="mt-3 space-y-2">
                             <label class="flex cursor-pointer items-center gap-2">
-                                <input type="radio" name="genre" value="{{ $genre }}" class="peer sr-only" @checked($selectedGenre === $genre) onchange="this.form.submit()">
+                                <input type="radio" name="genre" value="" class="peer sr-only" @checked(! $selectedGenre) onchange="this.form.submit()">
                                 <span class="grid h-3.5 w-3.5 place-items-center rounded border border-[#27282A] bg-[#161618] peer-checked:border-[#1D4ED8] peer-checked:bg-[#1D4ED8]"></span>
-                                <span class="text-[12px] font-medium text-white/60">{{ $genre }}</span>
+                                <span class="text-[12px] font-medium text-white/60">All</span>
                             </label>
-                        @endforeach
-                    </div>
-                </div>
-
-                <div class="mt-4 rounded-xl border border-[#222224] bg-[#161618] p-4">
-                    <div class="mb-3 flex items-center justify-between">
-                        <span class="text-[14px] font-medium text-white/80">Price</span>
-                        <x-icon name="chevron-down" class="h-4 w-4 text-white/50" />
-                    </div>
-                    <div class="space-y-2">
-                        <label class="flex cursor-pointer items-center gap-2">
-                            <input type="radio" name="price" value="" class="peer sr-only" @checked(! $selectedPrice) onchange="this.form.submit()">
-                            <span class="grid h-3.5 w-3.5 place-items-center rounded border border-[#27282A] bg-[#161618] peer-checked:border-[#1D4ED8] peer-checked:bg-[#1D4ED8]"></span>
-                            <span class="text-[12px] font-medium text-white/60">Any</span>
-                        </label>
-                        @foreach (['free' => 'Free', 'under50' => 'Under Rp 50rb', '50to150' => 'Rp 50–150rb', 'above150' => 'Above Rp 150rb'] as $value => $label)
-                            <label class="flex cursor-pointer items-center gap-2">
-                                <input type="radio" name="price" value="{{ $value }}" class="peer sr-only" @checked($selectedPrice === $value) onchange="this.form.submit()">
-                                <span class="grid h-3.5 w-3.5 place-items-center rounded border border-[#27282A] bg-[#161618] peer-checked:border-[#1D4ED8] peer-checked:bg-[#1D4ED8]"></span>
-                                <span class="text-[12px] font-medium text-white/60">{{ $label }}</span>
-                            </label>
-                        @endforeach
-                    </div>
-                </div>
-
-                @if ($tags->isNotEmpty())
-                    <div class="mt-4 rounded-xl border border-[#222224] bg-[#161618] p-4">
-                        <div class="mb-3 flex items-center justify-between">
-                            <span class="text-[14px] font-medium text-white/80">Tags</span>
-                            <x-icon name="chevron-down" class="h-4 w-4 text-white/50" />
-                        </div>
-                        <div class="flex flex-wrap gap-1.5">
-                            @php $withoutTag = array_diff_key($safeParams, ['tag' => true]); @endphp
-                            <a href="{{ route('store.index', $withoutTag) }}"
-                               @class([
-                                   'rounded-full border px-2.5 py-1 text-[11px] font-medium transition',
-                                   'border-[#1D4ED8] bg-[#1D4ED8] text-white' => ! filled($selectedTag),
-                                   'border-[#27282A] bg-[#0F0F10] text-white/60 hover:text-white' => filled($selectedTag),
-                               ])>All</a>
-                            @foreach ($tags as $tag)
-                                <a href="{{ route('store.index', array_merge($withoutTag, ['tag' => $tag->name])) }}"
-                                   @class([
-                                       'rounded-full border px-2.5 py-1 text-[11px] font-medium transition',
-                                       'border-[#1D4ED8] bg-[#1D4ED8] text-white' => $selectedTag === $tag->name,
-                                       'border-[#27282A] bg-[#0F0F10] text-white/60 hover:text-white' => $selectedTag !== $tag->name,
-                                   ])>#{{ $tag->name }}</a>
+                            @foreach ($genres as $genre)
+                                <label class="flex cursor-pointer items-center gap-2">
+                                    <input type="radio" name="genre" value="{{ $genre }}" class="peer sr-only" @checked($selectedGenre === $genre) onchange="this.form.submit()">
+                                    <span class="grid h-3.5 w-3.5 place-items-center rounded border border-[#27282A] bg-[#161618] peer-checked:border-[#1D4ED8] peer-checked:bg-[#1D4ED8]"></span>
+                                    <span class="text-[12px] font-medium text-white/60">{{ $genre }}</span>
+                                </label>
                             @endforeach
                         </div>
-                    </div>
-                @endif
-            </form>
+                    </details>
 
-            <a href="{{ route('home') }}" class="mt-4 flex h-[38px] items-center justify-center gap-3 rounded-xl border border-[#27282A] bg-[#161618] text-[14px] font-medium text-white/60 transition hover:text-white">
-                <x-icon name="chevron-left" class="h-4 w-4" /> Back
-            </a>
+                    <details open class="gpn-accordion group mt-4 rounded-xl border border-[#222224] bg-[#161618] p-4">
+                        <summary class="flex cursor-pointer list-none select-none items-center justify-between text-[14px] font-medium text-white/80 transition hover:text-white [&::-webkit-details-marker]:hidden">
+                            <span>Price</span>
+                            <x-icon name="chevron-down" class="h-4 w-4 text-white/50 transition-transform duration-200 group-open:rotate-180" />
+                        </summary>
+                        <div class="mt-3 space-y-2">
+                            <label class="flex cursor-pointer items-center gap-2">
+                                <input type="radio" name="price" value="" class="peer sr-only" @checked(! $selectedPrice) onchange="this.form.submit()">
+                                <span class="grid h-3.5 w-3.5 place-items-center rounded border border-[#27282A] bg-[#161618] peer-checked:border-[#1D4ED8] peer-checked:bg-[#1D4ED8]"></span>
+                                <span class="text-[12px] font-medium text-white/60">Any</span>
+                            </label>
+                            @foreach (['free' => 'Free', 'under50' => 'Under Rp 50rb', '50to150' => 'Rp 50–150rb', 'above150' => 'Above Rp 150rb'] as $value => $label)
+                                <label class="flex cursor-pointer items-center gap-2">
+                                    <input type="radio" name="price" value="{{ $value }}" class="peer sr-only" @checked($selectedPrice === $value) onchange="this.form.submit()">
+                                    <span class="grid h-3.5 w-3.5 place-items-center rounded border border-[#27282A] bg-[#161618] peer-checked:border-[#1D4ED8] peer-checked:bg-[#1D4ED8]"></span>
+                                    <span class="text-[12px] font-medium text-white/60">{{ $label }}</span>
+                                </label>
+                            @endforeach
+                        </div>
+                    </details>
+
+                    @if ($tags->isNotEmpty())
+                        <details open class="gpn-accordion group mt-4 rounded-xl border border-[#222224] bg-[#161618] p-4">
+                            <summary class="flex cursor-pointer list-none select-none items-center justify-between text-[14px] font-medium text-white/80 transition hover:text-white [&::-webkit-details-marker]:hidden">
+                                <span>Tags</span>
+                                <x-icon name="chevron-down" class="h-4 w-4 text-white/50 transition-transform duration-200 group-open:rotate-180" />
+                            </summary>
+                            <div class="mt-3 flex flex-wrap gap-1.5">
+                                @php $withoutTag = array_diff_key($safeParams, ['tag' => true]); @endphp
+                                <a href="{{ route('store.index', $withoutTag) }}"
+                                   @class([
+                                       'rounded-full border px-2.5 py-1 text-[11px] font-medium transition',
+                                       'border-[#1D4ED8] bg-[#1D4ED8] text-white' => ! filled($selectedTag),
+                                       'border-[#27282A] bg-[#0F0F10] text-white/60 hover:text-white' => filled($selectedTag),
+                                   ])>All</a>
+                                @foreach ($tags as $tag)
+                                    <a href="{{ route('store.index', array_merge($withoutTag, ['tag' => $tag->name])) }}"
+                                       @class([
+                                           'rounded-full border px-2.5 py-1 text-[11px] font-medium transition',
+                                           'border-[#1D4ED8] bg-[#1D4ED8] text-white' => $selectedTag === $tag->name,
+                                           'border-[#27282A] bg-[#0F0F10] text-white/60 hover:text-white' => $selectedTag !== $tag->name,
+                                       ])>#{{ $tag->name }}</a>
+                                @endforeach
+                            </div>
+                        </details>
+                    @endif
+                </form>
+            </div>
+
+            <div class="mt-3 shrink-0 border-t border-[#222224] pt-3">
+                <a href="{{ route('home') }}" class="flex h-[38px] items-center justify-center gap-3 rounded-xl border border-[#27282A] bg-[#161618] text-[14px] font-medium text-white/80 transition hover:border-[#3A3B3F] hover:text-white">
+                    <x-icon name="chevron-left" class="h-4 w-4" /> Back
+                </a>
+            </div>
         </aside>
 
         <main class="min-w-0 flex-1 p-4 md:p-6">
-            <details class="mb-4 overflow-hidden rounded-xl border border-[#222224] bg-[#161618] lg:hidden">
+            <div class="mb-4 flex items-center justify-between gap-3 lg:hidden">
+                <a href="{{ route('home') }}" class="inline-flex h-10 items-center gap-2 rounded-xl border border-[#27282A] bg-[#161618] px-3.5 text-[13px] font-medium text-white/80 transition hover:text-white">
+                    <x-icon name="chevron-left" class="h-4 w-4" /> Back
+                </a>
+            </div>
+            <details class="gpn-accordion group mb-4 overflow-hidden rounded-xl border border-[#222224] bg-[#161618] lg:hidden">
                 <summary class="flex cursor-pointer list-none items-center justify-between p-4 text-[14px] font-semibold text-white/90 [&::-webkit-details-marker]:hidden">
                     <span class="flex items-center gap-2"><x-icon name="tags" class="h-4 w-4 text-white/90" /> Filters</span>
-                    <x-icon name="chevron-down" class="h-4 w-4 text-white/50" />
+                    <x-icon name="chevron-down" class="h-4 w-4 text-white/50 transition-transform duration-200 group-open:rotate-180" />
                 </summary>
                 <form method="GET" action="{{ route('store.index') }}" class="space-y-3 border-t border-[#222224] p-4">
                     @foreach (['q' => $q, 'tag' => $selectedTag, 'sort' => $sortParam] as $keep => $keepVal)

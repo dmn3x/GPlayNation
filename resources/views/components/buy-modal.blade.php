@@ -35,9 +35,10 @@
         </dl>
         <p class="mt-1 text-right text-[12px] text-white/60">Applicable taxes included in the game price.</p>
 
-        <form method="POST" action="{{ route('checkout.store', ['game', $game->id]) }}" class="mt-6">
+        <form method="POST" action="{{ route('checkout.store', ['game', $game->id]) }}" class="mt-6 flex flex-col-reverse gap-3 sm:flex-row">
             @csrf
-            <button type="submit" class="flex h-[42px] w-full items-center justify-center rounded-2xl bg-[#1D4ED8] text-[14px] font-medium text-white shadow-[0_0_15px_rgba(29,78,216,0.3)] transition hover:brightness-110 hover:shadow-[0_0_30px_rgba(29,78,216,0.55)]">Confirm Purchase</button>
+            <button type="button" data-close-buy class="flex h-[42px] items-center justify-center rounded-2xl border border-[#27282A] px-5 text-[14px] font-medium text-white/70 transition hover:bg-white/5 hover:text-white sm:w-32">Cancel</button>
+            <button type="submit" class="flex h-[42px] flex-1 items-center justify-center rounded-2xl bg-[#1D4ED8] text-[14px] font-medium text-white shadow-[0_0_15px_rgba(29,78,216,0.3)] transition hover:brightness-110 hover:shadow-[0_0_30px_rgba(29,78,216,0.55)]">Confirm Purchase</button>
         </form>
         <p class="mt-3 text-center text-[12px] text-white/60">Secure payment · Added to your library after purchase</p>
     </div>

@@ -19,7 +19,7 @@
         <div class="rounded-xl border border-[#222224] bg-[#0F0F10] p-4">
             <p class="text-xs font-semibold uppercase tracking-wide text-[#30D158]">2. Potongan Otomatis (Snapshot)</p>
             <p class="mt-1 text-sm font-medium text-white">Terkunci saat transaksi Success</p>
-            <p class="mt-1 text-xs text-white/50">Setiap pembayaran Game/IAP menyimpan tarif aktif ke <code class="text-white/70">komisi_transaksi</code>; transaksi lama tidak berubah jika tarif diubah.</p>
+            <p class="mt-1 text-xs text-white/50">Setiap pembayaran Game/IAP menyimpan snapshot tarif aktif secara permanen; transaksi lama tidak berubah jika tarif diubah.</p>
         </div>
         <div class="rounded-xl border border-[#222224] bg-[#0F0F10] p-4">
             <p class="text-xs font-semibold uppercase tracking-wide text-amber-400">3. Payout ke Developer</p>
@@ -71,13 +71,13 @@
     <form id="commission-schedule-form" method="POST" action="{{ route('admin.commission.store') }}" class="card mt-3 max-w-3xl space-y-4 p-5">
         @csrf
         <div class="flex flex-wrap items-end gap-3">
-            <div>
+            <div class="w-full sm:w-auto">
                 <label for="commission-percentage" class="mb-1 block text-sm text-subtle">Percentage (%)</label>
-                <input id="commission-percentage" type="number" name="percentage" value="{{ old('percentage') }}" required min="0" max="50" step="0.01" class="input w-40">
+                <input id="commission-percentage" type="number" name="percentage" value="{{ old('percentage') }}" required min="0" max="50" step="0.01" class="input w-full sm:w-40">
             </div>
-            <div>
+            <div class="w-full sm:w-auto">
                 <label for="commission-effective" class="mb-1 block text-sm text-subtle">Effective from</label>
-                <input id="commission-effective" type="date" name="effective_from" value="{{ old('effective_from', today()->toDateString()) }}" required class="input w-auto">
+                <input id="commission-effective" type="date" name="effective_from" value="{{ old('effective_from', today()->toDateString()) }}" required class="input w-full sm:w-auto">
             </div>
             <button type="submit" id="commission-schedule-submit" class="btn-primary disabled:pointer-events-none disabled:opacity-50">Schedule</button>
         </div>

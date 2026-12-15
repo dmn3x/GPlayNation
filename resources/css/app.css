@@ -77,4 +77,21 @@
     .screen-title { @apply text-[27px] font-semibold leading-[37.8px] tracking-[-0.675px]; }
     .section-heading { @apply text-[18.9px] font-semibold leading-[27px]; }
     .field-error { @apply mt-1 text-sm text-danger; }
+
+    details.gpn-accordion::details-content {
+        interpolate-size: allow-keywords;
+        overflow: clip;
+        contain: layout;
+    }
+
+    details.gpn-accordion:not([open])::details-content {
+        block-size: 0;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        details.gpn-accordion::details-content {
+            transition: block-size 0.2s ease-in-out, content-visibility 0.2s ease-in-out;
+            transition-behavior: allow-discrete;
+        }
+    }
 }

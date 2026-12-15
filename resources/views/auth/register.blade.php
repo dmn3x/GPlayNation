@@ -117,6 +117,9 @@
         </div>
 
         <p class="flex justify-center pt-[21.87px] text-[14.22px] leading-[21.32px] text-white/50">Already have an account?&nbsp;<a href="{{ route('login') }}" class="text-[#1D4ED8] hover:underline">Sign in</a></p>
+        <a href="{{ route('home') }}" class="mt-4 flex items-center justify-center gap-1.5 text-[13px] text-white/50 transition hover:text-white">
+            <x-icon name="chevron-left" class="h-4 w-4" /> Back to Home
+        </a>
     </x-auth-shell>
 
     <div id="social-soon" class="pointer-events-none fixed inset-x-0 bottom-6 z-50 hidden justify-center" role="status">

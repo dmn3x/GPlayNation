@@ -12,7 +12,7 @@
 
         <div>
             <label for="portfolio" class="mb-1 block text-sm font-medium">Portfolio <span class="text-faint">(optional)</span></label>
-            <input type="text" id="portfolio" name="portfolio" value="{{ old('portfolio', $developer->portfolio) }}" maxlength="2000" class="input">
+            <textarea id="portfolio" name="portfolio" rows="3" maxlength="2000" class="input">{{ old('portfolio', $developer->portfolio) }}</textarea>
             @error('portfolio')<p class="field-error">{{ $message }}</p>@enderror
         </div>
 
