@@ -8,7 +8,11 @@ use App\Models\Download;
 use App\Models\Game;
 use App\Models\Library;
 use App\Support\Media;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Log;
+use RuntimeException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Throwable;
@@ -51,15 +55,35 @@ class DownloadController extends Controller
                 throw $e;
             }
 
-            Media::put(
-                $game->file_path,
-                "GPlayNation installer placeholder untuk {$game->name} (slug: {$game->slug}).\n"
-                    ."Ini bukan arsip biner sungguhan — file teks ini menggantikan .zip agar unduhan demo tetap berfungsi.\n"
-                    ."Terima kasih telah mendukung game lokal Indonesia!\n",
-                'application/zip',
-            );
+            try {
+                Media::put(
+                    $game->file_path,
+                    "GPlayNation installer placeholder untuk {$game->name} (slug: {$game->slug}).\n"
+                        ."Ini bukan arsip biner sungguhan — file teks ini menggantikan .zip agar unduhan demo tetap berfungsi.\n"
+                        ."Terima kasih telah mendukung game lokal Indonesia!\n",
+                    'application/zip',
+                );
 
-            return Media::download($game->file_path, $game->slug.'-installer.zip');
+                return Media::download($game->file_path, $game->slug.'-installer.zip');
+            } catch (RequestException|ConnectionException|RuntimeException $storageError) {
+                Log::error('Game installer download failed', [
+                    'game_id' => $game->id,
+                    'path' => $game->file_path,
+                    'error' => $storageError->getMessage(),
+                ]);
+
+                return redirect()->route('store.show', $game->slug)
+                    ->with('error', 'Berkas installer sementara tidak dapat diunduh. Silakan coba beberapa saat lagi.');
+            }
+        } catch (RequestException|ConnectionException|RuntimeException $e) {
+            Log::error('Game installer download failed', [
+                'game_id' => $game->id,
+                'path' => $game->file_path,
+                'error' => $e->getMessage(),
+            ]);
+
+            return redirect()->route('store.show', $game->slug)
+                ->with('error', 'Berkas installer sementara tidak dapat diunduh. Silakan coba beberapa saat lagi.');
         }
     }
 }

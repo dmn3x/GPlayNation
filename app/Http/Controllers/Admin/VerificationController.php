@@ -13,7 +13,7 @@ class VerificationController extends Controller
 {
     public function index(): View
     {
-        $tab = request('tab', 'pending');
+        $tab = request('tab') === 'rejected' ? 'rejected' : 'pending';
         $status = $tab === 'rejected' ? UserStatus::Rejected : UserStatus::Pending;
 
         return view('admin.verification.index', [

@@ -1,10 +1,11 @@
 <x-portal-layout title="Moderation" section="admin">
+    @php $searchQuery = is_string(request('q')) ? request('q') : null; @endphp
     <div class="flex flex-wrap items-center justify-between gap-4 pb-8">
         <div>
             <h1 class="text-2xl font-bold tracking-tight text-white">Moderasi Game</h1>
             <p class="mt-1 text-sm text-white/50">Tinjau dan kelola pengajuan game dari developer.</p>
         </div>
-        <a href="{{ route('admin.moderation.export', array_filter(['tab' => $tab, 'q' => request('q')])) }}" class="flex h-8 items-center gap-2 rounded-xl border border-[#222224] px-3 text-xs font-medium text-white transition hover:bg-white/5">
+        <a href="{{ route('admin.moderation.export', array_filter(['tab' => $tab, 'q' => $searchQuery])) }}" class="flex h-8 items-center gap-2 rounded-xl border border-[#222224] px-3 text-xs font-medium text-white transition hover:bg-white/5">
             <x-icon name="download" class="h-4 w-4" /> Ekspor Data
         </a>
     </div>
@@ -39,7 +40,7 @@
         <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
             <div class="flex items-center gap-1">
                 @foreach (['semua' => 'Semua', 'menunggu' => 'Menunggu', 'disetujui' => 'Disetujui', 'ditolak' => 'Ditolak'] as $value => $label)
-                    <a href="{{ route('admin.moderation.index', array_filter(['tab' => $value, 'q' => request('q')])) }}" @class(['flex h-[34px] items-center rounded-xl px-3 text-xs font-medium transition', 'border border-[#303034] bg-[#222224] text-white' => $tab === $value, 'text-white/60 hover:bg-white/5 hover:text-white' => $tab !== $value])>{{ $label }}</a>
+                    <a href="{{ route('admin.moderation.index', array_filter(['tab' => $value, 'q' => $searchQuery])) }}" @class(['flex h-[34px] items-center rounded-xl px-3 text-xs font-medium transition', 'border border-[#303034] bg-[#222224] text-white' => $tab === $value, 'text-white/60 hover:bg-white/5 hover:text-white' => $tab !== $value])>{{ $label }}</a>
                 @endforeach
             </div>
             <search>
@@ -47,7 +48,7 @@
                     <input type="hidden" name="tab" value="{{ $tab }}">
                     <x-icon name="search" class="h-4 w-4 shrink-0 text-white/40" />
                     <label for="moderation-search" class="sr-only">Cari game atau developer</label>
-                    <input id="moderation-search" type="search" name="q" value="{{ request('q') }}" placeholder="Cari game atau developer…" enterkeyhint="search" autocorrect="off" autocapitalize="none" spellcheck="false" class="w-full bg-transparent text-xs text-white placeholder:text-white/50 focus:outline-none">
+                    <input id="moderation-search" type="search" name="q" value="{{ $searchQuery ?? '' }}" placeholder="Cari game atau developer…" enterkeyhint="search" autocorrect="off" autocapitalize="none" spellcheck="false" class="w-full bg-transparent text-xs text-white placeholder:text-white/50 focus:outline-none">
                 </form>
             </search>
         </div>

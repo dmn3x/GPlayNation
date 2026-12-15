@@ -16,8 +16,8 @@ class RegisterRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'max:100'],
-            'email' => ['required', 'email', 'max:150', 'unique:users,email'],
-            'password' => ['required', 'confirmed', Password::min(8)],
+            'email' => ['bail', 'required', 'string', 'email', 'max:150', 'unique:users,email'],
+            'password' => ['required', 'string', 'confirmed', Password::min(8), 'max:255'],
             'account_type' => ['required', 'in:user,developer'],
             'studio_name' => ['required_if:account_type,developer', 'nullable', 'string', 'max:120'],
             'portfolio' => ['nullable', 'string', 'max:2000'],

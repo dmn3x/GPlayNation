@@ -58,9 +58,12 @@ class CheckoutController extends Controller
         return redirect()->route('checkout.summary', $trx->order_id);
     }
 
-    public function summary(Transaksi $transaksi): View
+    public function summary(Transaksi $transaksi): View|RedirectResponse
     {
         abort_unless($transaksi->user_id === auth()->id(), 403);
+        if ($transaksi->isFinal()) {
+            return redirect()->route('checkout.result', $transaksi->order_id);
+        }
 
         return view('checkout.summary', ['trx' => $transaksi->load('game.developer', 'iap')]);
     }
@@ -85,8 +88,19 @@ class CheckoutController extends Controller
     public function cancel(Transaksi $transaksi): RedirectResponse
     {
         abort_unless($transaksi->user_id === auth()->id(), 403);
+        if ($transaksi->isFinal()) {
+            return redirect()->route('checkout.result', $transaksi->order_id)
+                ->with('error', 'Pesanan ini sudah selesai dan tidak dapat dibatalkan.');
+        }
 
-        return redirect()->route('store.show', $transaksi->game->slug)->with('success', 'Order cancelled. You can buy it anytime.');
+        Transaksi::whereKey($transaksi->getKey())
+            ->where('status', TransaksiStatus::Pending->value)
+            ->update(['status' => TransaksiStatus::Cancelled->value]);
+
+        $slug = $transaksi->game?->slug;
+
+        return ($slug ? redirect()->route('store.show', $slug) : redirect()->route('transactions.index'))
+            ->with('success', 'Order cancelled. You can buy it anytime.');
     }
 
     public function result(Transaksi $transaksi): View

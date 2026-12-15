@@ -46,4 +46,12 @@ class TransaksiFactory extends Factory
     {
         return $this->state(fn () => ['status' => TransaksiStatus::Failed]);
     }
+
+    /**
+     * Indicate that the transaction was cancelled.
+     */
+    public function cancelled(): static
+    {
+        return $this->state(fn () => ['status' => TransaksiStatus::Cancelled]);
+    }
 }

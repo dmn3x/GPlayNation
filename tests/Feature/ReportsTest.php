@@ -7,6 +7,7 @@ use App\Models\KomisiTransaksi;
 use App\Models\Pembayaran;
 use App\Models\Transaksi;
 use App\Models\User;
+use App\Support\Money;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -21,8 +22,8 @@ class ReportsTest extends TestCase
             Pembayaran::factory()->create(['transaksi_id' => $trx->id, 'paid_at' => $paidAt]);
             KomisiTransaksi::factory()->create([
                 'transaksi_id' => $trx->id,
-                'amount' => bcmul($total, '0.2', 2),
-                'developer_amount' => bcmul($total, '0.8', 2),
+                'amount' => Money::percent($total, '20'),
+                'developer_amount' => Money::percent($total, '80'),
             ]);
         }
 

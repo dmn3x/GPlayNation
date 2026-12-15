@@ -3,12 +3,12 @@
 namespace App\Http\Controllers\Dev;
 
 use App\Http\Controllers\Controller;
+use App\Models\Developer;
 use App\Models\Transaksi;
 use App\Services\ReportService;
 use App\Support\Csv;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -17,14 +17,7 @@ class SalesController extends Controller
     public function index(Request $request, ReportService $reports): View
     {
         $developer = auth()->user()->developer;
-
-        $validated = $request->validate([
-            'month' => ['nullable', 'date_format:Y-m'],
-            'game_id' => ['nullable', 'integer', Rule::exists('games', 'id')->where('developer_id', $developer->id)],
-        ]);
-
-        $month = Carbon::parse(($validated['month'] ?? now()->format('Y-m')).'-01');
-        $gameId = isset($validated['game_id']) ? (int) $validated['game_id'] : null;
+        [$month, $gameId] = $this->parseFilters($request, $developer);
 
         return view('developer.sales', [
             'month' => $month->format('Y-m'),
@@ -39,16 +32,7 @@ class SalesController extends Controller
     public function export(Request $request, ReportService $reports): StreamedResponse
     {
         $developer = auth()->user()->developer;
-
-        $validated = $request->validate([
-            'month' => ['nullable', 'date_format:Y-m'],
-            'game_id' => ['nullable', 'integer', Rule::exists('games', 'id')->where('developer_id', $developer->id)],
-            'type' => ['nullable', Rule::in(['sales', 'revenue'])],
-        ]);
-
-        $month = Carbon::parse(($validated['month'] ?? now()->format('Y-m')).'-01');
-        $gameId = isset($validated['game_id']) ? (int) $validated['game_id'] : null;
-        $type = $validated['type'] ?? 'sales';
+        [$month, $gameId, $type] = $this->parseFilters($request, $developer);
 
         if ($type === 'revenue') {
             $kpis = $reports->developerKpis($developer, $month, $gameId);
@@ -112,5 +96,30 @@ class SalesController extends Controller
             ['Date', 'Order ID', 'Buyer', 'Game', 'Type', 'Item', 'Gross (IDR)', 'Commission (IDR)', 'Net (IDR)'],
             $rows,
         );
+    }
+
+    /**
+     * @return array{0: Carbon, 1: ?int, 2: string}
+     */
+    private function parseFilters(Request $request, Developer $developer): array
+    {
+        $rawMonth = $request->query('month');
+        $monthStr = is_string($rawMonth) && preg_match('/^(20\d{2})-(0[1-9]|1[0-2])$/', $rawMonth) === 1
+            ? $rawMonth
+            : now()->format('Y-m');
+        $month = Carbon::parse($monthStr.'-01');
+
+        $rawGameId = $request->query('game_id');
+        $gameId = null;
+        if (is_scalar($rawGameId) && preg_match('/^[0-9]{1,18}$/', (string) $rawGameId) === 1) {
+            $candidate = (int) $rawGameId;
+            if ($developer->games()->whereKey($candidate)->exists()) {
+                $gameId = $candidate;
+            }
+        }
+
+        $type = $request->query('type') === 'revenue' ? 'revenue' : 'sales';
+
+        return [$month, $gameId, $type];
     }
 }

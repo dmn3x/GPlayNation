@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Enums\GameStatus;
-use App\Http\Requests\StoreFilterRequest;
 use App\Models\Game;
 use App\Models\IapOwnership;
 use App\Models\Library;
@@ -11,24 +10,45 @@ use App\Models\Tag;
 use App\Models\Wishlist;
 use App\Support\Sql;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class StoreController extends Controller
 {
-    public function index(StoreFilterRequest $request): View
+    public function index(Request $request): View
     {
-        $filters = $request->validated();
+        $rawQ = $request->query('q');
+        $q = is_string($rawQ) ? Str::limit(trim($rawQ), 100, '') : '';
+        $q = $q === '' ? null : $q;
+
+        $rawGenre = $request->query('genre');
+        $genre = is_string($rawGenre) && in_array($rawGenre, Game::GENRES, true) ? $rawGenre : null;
+
+        $rawTag = $request->query('tag');
+        $tag = is_string($rawTag) ? Str::limit(trim($rawTag), 50, '') : '';
+        $tag = $tag === '' ? null : $tag;
+
+        $rawPrice = $request->query('price');
+        $price = is_string($rawPrice) && in_array($rawPrice, ['free', 'under50', '50to150', 'above150'], true)
+            ? $rawPrice
+            : null;
+
+        $rawSort = $request->query('sort');
+        $sort = is_string($rawSort) && in_array($rawSort, ['newest', 'price_asc', 'price_desc', 'name'], true)
+            ? $rawSort
+            : 'newest';
 
         $games = Game::published()
             ->with(['tags', 'promotions'])
-            ->when($filters['q'] ?? null, fn (Builder $query, string $q) => Sql::whereContains($query, 'name', $q))
-            ->when($filters['genre'] ?? null, fn (Builder $query, string $genre) => $query->where('genre', $genre))
-            ->when($filters['tag'] ?? null, fn (Builder $query, string $tag) => $query->whereHas('tags', fn (Builder $tags) => $tags->where('name', $tag)))
-            ->when($filters['price'] ?? null, fn (Builder $query, string $band) => $this->applyPriceBand($query, $band))
-            ->when(($filters['sort'] ?? 'newest') === 'newest', fn (Builder $query) => $query->latest())
-            ->when(($filters['sort'] ?? null) === 'price_asc', fn (Builder $query) => $query->orderBy('price'))
-            ->when(($filters['sort'] ?? null) === 'price_desc', fn (Builder $query) => $query->orderByDesc('price'))
-            ->when(($filters['sort'] ?? null) === 'name', fn (Builder $query) => $query->orderBy('name'))
+            ->when($q, fn (Builder $query, string $q) => Sql::whereContains($query, 'name', $q))
+            ->when($genre, fn (Builder $query, string $genre) => $query->where('genre', $genre))
+            ->when($tag, fn (Builder $query, string $tag) => $query->whereHas('tags', fn (Builder $tags) => $tags->where('name', $tag)))
+            ->when($price, fn (Builder $query, string $band) => $this->applyPriceBand($query, $band))
+            ->when($sort === 'newest', fn (Builder $query) => $query->latest())
+            ->when($sort === 'price_asc', fn (Builder $query) => $query->orderBy('price'))
+            ->when($sort === 'price_desc', fn (Builder $query) => $query->orderByDesc('price'))
+            ->when($sort === 'name', fn (Builder $query) => $query->orderBy('name'))
             ->paginate(12)
             ->withQueryString();
 
@@ -36,6 +56,7 @@ class StoreController extends Controller
             'games' => $games,
             'genres' => Game::GENRES,
             'tags' => Tag::orderBy('name')->get(),
+            'filters' => compact('q', 'genre', 'tag', 'price', 'sort'),
         ]);
     }
 

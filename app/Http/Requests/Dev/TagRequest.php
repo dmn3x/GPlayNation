@@ -17,7 +17,7 @@ class TagRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'name' => ['required', 'max:50', 'alpha_dash', 'unique:tags,name'],
+            'name' => ['bail', 'required', 'string', 'max:50', 'alpha_dash', 'unique:tags,name'],
         ];
     }
 }

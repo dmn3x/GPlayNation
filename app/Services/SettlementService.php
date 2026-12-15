@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\LibrarySource;
+use App\Enums\PaymentMethod;
 use App\Enums\TransaksiStatus;
 use App\Exceptions\Payment\AmountMismatchException;
 use App\Exceptions\Payment\InvalidSignatureException;
@@ -12,8 +13,10 @@ use App\Models\Library;
 use App\Models\Pembayaran;
 use App\Models\Transaksi;
 use App\Services\Payment\Signature;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use InvalidArgumentException;
 use Psr\Log\LoggerInterface;
 
 class SettlementService
@@ -27,6 +30,7 @@ class SettlementService
     {
         $key = config('services.gpn_payment.server_key');
         if (! $key) {
+            $this->log->error('Payment webhook rejected: server key not configured');
             throw new PaymentNotConfiguredException('Payment server key is not configured.');
         }
         if (! Signature::isValid($payload, $key)) {
@@ -34,10 +38,37 @@ class SettlementService
             throw new InvalidSignatureException;
         }
 
-        /** @var Transaksi $trx */
-        $trx = Transaksi::where('order_id', $payload['order_id'])->firstOrFail();
+        $orderId = $payload['order_id'] ?? null;
+        $grossAmount = $payload['gross_amount'] ?? null;
+        $transactionStatus = $payload['transaction_status'] ?? null;
 
-        if (Signature::gross($trx->total) !== (string) $payload['gross_amount']) {
+        if (! is_string($orderId) || $orderId === '' || ! is_scalar($grossAmount) || ! is_string($transactionStatus) || $transactionStatus === '') {
+            $this->log->warning('Payment webhook rejected: malformed payload', [
+                'order_id' => is_scalar($orderId) ? (string) $orderId : null,
+            ]);
+            throw new InvalidArgumentException('Invalid payment notification payload.');
+        }
+
+        if (in_array($transactionStatus, ['settlement', 'capture'], true)) {
+            $paymentType = $payload['payment_type'] ?? null;
+            if (! is_string($paymentType) || ! in_array($paymentType, array_column(PaymentMethod::cases(), 'value'), true)) {
+                $this->log->warning('Payment webhook rejected: invalid payment method', ['order_id' => $orderId]);
+                throw new InvalidArgumentException('Invalid payment method.');
+            }
+        }
+
+        $trx = Transaksi::where('order_id', $orderId)->first();
+        if (! $trx) {
+            $this->log->warning('Payment webhook rejected: unknown order', ['order_id' => $orderId]);
+            throw (new ModelNotFoundException)->setModel(Transaksi::class, [$orderId]);
+        }
+
+        if (Signature::gross($trx->total) !== (string) $grossAmount) {
+            $this->log->warning('Payment webhook rejected: amount mismatch', [
+                'order_id' => $trx->order_id,
+                'expected' => Signature::gross($trx->total),
+                'received' => (string) $grossAmount,
+            ]);
             throw new AmountMismatchException;
         }
 
@@ -45,11 +76,12 @@ class SettlementService
             return $trx; // idempotent replay
         }
 
-        return match ($payload['transaction_status']) {
+        return match ($transactionStatus) {
             'settlement', 'capture' => $this->settle($trx, $payload),
             'pending' => $trx,
             'expire' => $this->mark($trx, TransaksiStatus::Expired),
-            default => $this->mark($trx, TransaksiStatus::Failed), // deny|cancel
+            'cancel' => $this->mark($trx, TransaksiStatus::Cancelled),
+            default => $this->mark($trx, TransaksiStatus::Failed), // deny or other failure
         };
     }
 

@@ -33,7 +33,7 @@
         <div class="flex flex-wrap items-center justify-between gap-3 p-4">
             <form method="GET" action="{{ route('dev.games.index') }}" class="flex h-10 w-[320px] max-w-full items-center gap-3 rounded-2xl border border-[#222224] bg-[#0F0F10] px-4">
                 <x-icon name="search" class="h-5 w-5 shrink-0 text-white/40" />
-                <input name="q" value="{{ request('q') }}" placeholder="Search your games…" class="w-full bg-transparent text-[14px] text-white placeholder:text-white/50 focus:outline-none">
+                <input name="q" value="{{ is_string(request('q')) ? request('q') : '' }}" placeholder="Search your games…" class="w-full bg-transparent text-[14px] text-white placeholder:text-white/50 focus:outline-none">
             </form>
             <p class="text-[12px] text-white/60">Showing {{ $games->count() }} of {{ $stats['total'] }}</p>
         </div>

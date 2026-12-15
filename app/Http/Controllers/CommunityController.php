@@ -7,7 +7,11 @@ use App\Models\Game;
 use App\Models\Post;
 use App\Support\Media;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Log;
+use RuntimeException;
 
 class CommunityController extends Controller
 {
@@ -42,10 +46,27 @@ class CommunityController extends Controller
         preg_match_all('/#([\p{L}\p{N}_]+)/u', $request->validated('body'), $m);
         $hashtags = array_values(array_unique(array_map(fn ($t) => mb_strtolower($t), $m[1])));
 
+        $imagePath = null;
+        if ($request->hasFile('image')) {
+            try {
+                $imagePath = Media::store($request->file('image'), 'posts');
+            } catch (RequestException|ConnectionException|RuntimeException $e) {
+                Log::error('Community post image upload failed', [
+                    'user_id' => $request->user()->id,
+                    'error' => $e->getMessage(),
+                ]);
+
+                return back()
+                    ->withInput()
+                    ->withErrors(['image' => 'Gagal mengunggah gambar. Silakan coba lagi.'])
+                    ->with('error', 'Gagal mengunggah gambar postingan.');
+            }
+        }
+
         Post::create([
             'user_id' => $request->user()->id,
             'body' => $request->validated('body'),
-            'image_path' => $request->hasFile('image') ? Media::store($request->file('image'), 'posts') : null,
+            'image_path' => $imagePath,
             'hashtags' => $hashtags,
         ]);
 

@@ -104,13 +104,26 @@ class CheckoutTest extends TestCase
         $this->assertSame(1, Transaksi::where('status', TransaksiStatus::Pending)->count());
     }
 
-    public function test_cancel_keeps_transaction_pending(): void // SRS 3.1.3.1 alternate
+    public function test_cancel_marks_transaction_cancelled(): void // SRS 3.1.3.1 alternate
     {
         $user = User::factory()->create();
         $trx = Transaksi::factory()->create(['user_id' => $user->id]);
         $this->actingAs($user)->post("/checkout/{$trx->order_id}/cancel")
             ->assertRedirect(route('store.show', $trx->game->slug));
-        $this->assertSame(TransaksiStatus::Pending, $trx->fresh()->status);
+        $this->assertSame(TransaksiStatus::Cancelled, $trx->fresh()->status);
+
+        $this->actingAs($user)->get(route('checkout.summary', $trx->order_id))
+            ->assertRedirect(route('checkout.result', $trx->order_id));
+
+        $this->actingAs($user)->get(route('checkout.result', $trx->order_id))
+            ->assertOk()
+            ->assertSee('Pesanan dibatalkan');
+
+        $settled = Transaksi::factory()->success()->create(['user_id' => $user->id]);
+        $this->actingAs($user)->post("/checkout/{$settled->order_id}/cancel")
+            ->assertRedirect(route('checkout.result', $settled->order_id))
+            ->assertSessionHas('error');
+        $this->assertSame(TransaksiStatus::Success, $settled->fresh()->status);
     }
 
     public function test_users_cannot_touch_each_others_checkout(): void

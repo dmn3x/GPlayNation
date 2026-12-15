@@ -72,6 +72,15 @@
                             <x-icon name="alert" class="h-5 w-5" /> Expire
                         </button>
                     </form>
+
+                    <form method="POST" action="{{ route('gateway.complete', $trx->order_id) }}" data-gateway-form>
+                        @csrf
+                        <input type="hidden" name="method" value="e_wallet">
+                        <input type="hidden" name="outcome" value="cancel">
+                        <button type="submit" class="btn-ghost w-full">
+                            <x-icon name="x" class="h-5 w-5" /> Cancel
+                        </button>
+                    </form>
                 </div>
 
                 <p class="text-center text-sm text-faint">No real money moves. This drives the app's signed webhook pipeline.</p>

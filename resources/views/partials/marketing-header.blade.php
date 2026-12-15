@@ -25,7 +25,7 @@
             <form action="{{ route('store.index') }}" method="GET" class="hidden xl:block">
                 <label class="flex h-[51px] w-72 items-center gap-3 rounded-full border border-[#27282A] bg-[#161618] px-[18px]">
                     <x-icon name="search" class="h-6 w-6 shrink-0 text-white/40" />
-                    <input name="q" value="{{ request('q') }}" placeholder="Search..."
+                    <input name="q" value="{{ is_string(request('q')) ? request('q') : '' }}" placeholder="Search..."
                            class="w-full bg-transparent text-[21px] text-white placeholder:text-white/40 focus:outline-none">
                 </label>
             </form>
@@ -71,7 +71,7 @@
                 <form action="{{ route('store.index') }}" method="GET" class="mt-1 border-t border-border pt-2">
                     <label class="flex h-11 items-center gap-2 rounded-xl border border-[#27282A] bg-[#161618] px-3">
                         <x-icon name="search" class="h-5 w-5 shrink-0 text-white/40" />
-                        <input name="q" value="{{ request('q') }}" placeholder="Search..." class="w-full bg-transparent text-[15px] text-white placeholder:text-white/40 focus:outline-none">
+                        <input name="q" value="{{ is_string(request('q')) ? request('q') : '' }}" placeholder="Search..." class="w-full bg-transparent text-[15px] text-white placeholder:text-white/40 focus:outline-none">
                     </label>
                 </form>
                 @auth

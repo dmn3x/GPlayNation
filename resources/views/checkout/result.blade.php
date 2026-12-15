@@ -10,6 +10,7 @@
             \App\Enums\TransaksiStatus::Success => ['ok', 'PEMBAYARAN BERHASIL', 'Game siap dimainkan', 'Pembayaranmu sudah terverifikasi. '.($trx->iap?->name ?? $game?->name ?? 'Item').' kini tersedia di library akunmu.'],
             \App\Enums\TransaksiStatus::Failed => ['danger', 'PEMBAYARAN GAGAL', 'Pembayaran gagal', 'Tidak ada dana yang berpindah. Kamu bisa mencoba lagi kapan saja.'],
             \App\Enums\TransaksiStatus::Expired => ['danger', 'PEMBAYARAN KEDALUWARSA', 'Pesanan kedaluwarsa', 'Pesanan ini telah kedaluwarsa. Buat checkout baru untuk melanjutkan.'],
+            \App\Enums\TransaksiStatus::Cancelled => ['danger', 'PESANAN DIBATALKAN', 'Pesanan dibatalkan', 'Pesanan ini telah dibatalkan. Tidak ada dana yang berpindah dan kamu bisa mencoba lagi kapan saja.'],
             default => ['warn', 'MENUNGGU PEMBAYARAN', 'Menunggu pembayaran', 'Kami belum menerima notifikasi penyelesaian untuk pesanan ini.'],
         };
         [$tone, $eyebrow, $heading, $sub] = $copy;

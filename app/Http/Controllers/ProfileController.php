@@ -5,8 +5,12 @@ namespace App\Http\Controllers;
 use App\Http\Requests\ProfileUpdateRequest;
 use App\Models\Library;
 use App\Support\Media;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Log;
 use Illuminate\View\View;
+use RuntimeException;
 
 class ProfileController extends Controller
 {
@@ -31,7 +35,19 @@ class ProfileController extends Controller
 
             if ($request->hasFile('avatar')) {
                 $oldAvatar = $user->avatar_path;
-                $data['avatar_path'] = Media::store($request->file('avatar'), 'avatars');
+                try {
+                    $data['avatar_path'] = Media::store($request->file('avatar'), 'avatars');
+                } catch (RequestException|ConnectionException|RuntimeException $e) {
+                    Log::error('Avatar upload storage failed', [
+                        'user_id' => $user->id,
+                        'error' => $e->getMessage(),
+                    ]);
+
+                    return redirect(route('profile.show').'#settings')
+                        ->withInput($request->except('password', 'password_confirmation', 'current_password'))
+                        ->withErrors(['avatar' => 'Gagal mengunggah foto profil ke penyimpanan. Silakan coba lagi.'])
+                        ->with('error', 'Gagal mengunggah avatar.');
+                }
             }
         }
 

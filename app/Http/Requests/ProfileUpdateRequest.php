@@ -18,16 +18,16 @@ class ProfileUpdateRequest extends FormRequest
     {
         if ($this->input('_profile_section') === 'password') {
             return [
-                'password' => ['required', 'confirmed', 'min:8'],
-                'current_password' => ['required', 'current_password'],
+                'password' => ['required', 'string', 'confirmed', 'min:8', 'max:255'],
+                'current_password' => ['required', 'string', 'max:255', 'current_password'],
             ];
         }
 
         return [
             'name' => ['required', 'string', 'max:100'],
             'avatar' => ['nullable', 'image', 'max:2048'],
-            'password' => ['nullable', 'required_with:password_confirmation', 'confirmed', 'min:8'],
-            'current_password' => ['exclude_without:password', 'required', 'current_password'],
+            'password' => ['nullable', 'string', 'required_with:password_confirmation', 'confirmed', 'min:8', 'max:255'],
+            'current_password' => ['exclude_without:password', 'required', 'string', 'max:255', 'current_password'],
         ];
     }
 

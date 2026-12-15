@@ -38,8 +38,8 @@ class CommissionPayoutTest extends TestCase
             $trx = Transaksi::factory()->success()->create(['game_id' => $game->id, 'total' => $total]);
             KomisiTransaksi::factory()->create([
                 'transaksi_id' => $trx->id,
-                'amount' => bcmul($total, '0.2', 2),
-                'developer_amount' => bcmul($total, '0.8', 2),
+                'amount' => Money::percent($total, '20'),
+                'developer_amount' => Money::percent($total, '80'),
             ]);
         }
 

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Library;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -25,7 +26,7 @@ class CommunityProfileDesignTest extends TestCase
     public function test_profile_layout(): void
     {
         $user = User::factory()->create();
-        \App\Models\Library::factory()->for($user)->create();
+        Library::factory()->for($user)->create();
         $this->actingAs($user)->get('/profile')
             ->assertOk()
             ->assertSee('My Library', false)

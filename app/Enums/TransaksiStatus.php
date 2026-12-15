@@ -8,4 +8,5 @@ enum TransaksiStatus: string
     case Success = 'success';
     case Failed = 'failed';
     case Expired = 'expired';
+    case Cancelled = 'cancelled';
 }

@@ -2,7 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Enums\GameStatus;
 use App\Models\Game;
+use App\Models\Transaksi;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -19,7 +21,7 @@ class AdminDesignTest extends TestCase
     public function test_moderation_matches_figma(): void
     {
         $dev = User::factory()->verifiedDeveloper()->create();
-        Game::factory()->for($dev->developer)->create(['name' => 'Ananta Review', 'status' => \App\Enums\GameStatus::PendingReview]);
+        Game::factory()->for($dev->developer)->create(['name' => 'Ananta Review', 'status' => GameStatus::PendingReview]);
         $this->actingAs($this->admin())->get('/admin/moderation')
             ->assertOk()
             ->assertSee('Moderasi Game', false)
@@ -40,7 +42,7 @@ class AdminDesignTest extends TestCase
             ->assertSee('Pending developers', false);
         $this->actingAs($this->admin())->get('/admin/moderation')
             ->assertOk();
-        \App\Models\Transaksi::factory()->success()->create();
+        Transaksi::factory()->success()->create();
         $this->actingAs($this->admin())->get('/admin/reports')
             ->assertOk()
             ->assertSee('h-[59px]', false);

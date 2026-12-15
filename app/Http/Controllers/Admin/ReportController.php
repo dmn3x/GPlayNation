@@ -2,13 +2,14 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\TransaksiStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Transaksi;
 use App\Services\ReportService;
 use App\Support\Csv;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -16,17 +17,7 @@ class ReportController extends Controller
 {
     public function index(Request $request, ReportService $reports): View // SRS 3.1.5.3/4/5
     {
-        $validated = $request->validate([
-            'tab' => ['nullable', Rule::in(['transactions', 'commission'])],
-            'month' => ['nullable', 'date_format:Y-m'],
-            'status' => ['nullable', Rule::in(['pending', 'success', 'failed', 'expired'])],
-            'q' => ['nullable', 'string', 'max:100'],
-        ]);
-
-        $tab = $validated['tab'] ?? 'transactions';
-        $monthParam = $validated['month'] ?? null;
-        $status = $validated['status'] ?? null;
-        $q = $validated['q'] ?? null;
+        [$tab, $monthParam, $status, $q] = $this->parseFilters($request);
 
         if ($tab === 'commission') {
             $month = Carbon::parse(($monthParam ?? now()->format('Y-m')).'-01');
@@ -57,17 +48,7 @@ class ReportController extends Controller
 
     public function export(Request $request, ReportService $reports): StreamedResponse
     {
-        $validated = $request->validate([
-            'tab' => ['nullable', Rule::in(['transactions', 'commission'])],
-            'month' => ['nullable', 'date_format:Y-m'],
-            'status' => ['nullable', Rule::in(['pending', 'success', 'failed', 'expired'])],
-            'q' => ['nullable', 'string', 'max:100'],
-        ]);
-
-        $tab = $validated['tab'] ?? 'transactions';
-        $monthParam = $validated['month'] ?? null;
-        $status = $validated['status'] ?? null;
-        $q = $validated['q'] ?? null;
+        [$tab, $monthParam, $status, $q] = $this->parseFilters($request);
 
         if ($tab === 'commission') {
             $month = Carbon::parse(($monthParam ?? now()->format('Y-m')).'-01');
@@ -113,5 +94,27 @@ class ReportController extends Controller
             ['Order ID', 'Created At', 'Settled At', 'Buyer', 'Buyer Email', 'Game', 'Developer', 'Type', 'Item', 'Status', 'Gross (IDR)', 'Platform Fee (IDR)', 'Developer Net (IDR)'],
             $rows,
         );
+    }
+
+    /**
+     * @return array{0: string, 1: ?string, 2: ?string, 3: ?string}
+     */
+    private function parseFilters(Request $request): array
+    {
+        $tab = $request->query('tab') === 'commission' ? 'commission' : 'transactions';
+
+        $rawMonth = $request->query('month');
+        $monthParam = is_string($rawMonth) && preg_match('/^(20\d{2})-(0[1-9]|1[0-2])$/', $rawMonth) === 1
+            ? $rawMonth
+            : null;
+
+        $allowedStatuses = array_column(TransaksiStatus::cases(), 'value');
+        $rawStatus = $request->query('status');
+        $status = is_string($rawStatus) && in_array($rawStatus, $allowedStatuses, true) ? $rawStatus : null;
+
+        $rawQ = $request->query('q');
+        $q = is_string($rawQ) && trim($rawQ) !== '' ? Str::limit(trim($rawQ), 100, '') : null;
+
+        return [$tab, $monthParam, $status, $q];
     }
 }

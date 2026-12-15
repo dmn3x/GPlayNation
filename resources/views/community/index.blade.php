@@ -82,12 +82,50 @@
                     <div class="mt-3.5 flex items-center gap-1.5">
                         <label class="flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-medium text-white/60 transition hover:bg-[#222224]">
                             <x-icon name="upload" class="h-4 w-4" /> Image
-                            <input type="file" name="image" accept="image/*" class="hidden">
+                            <input id="post-image" type="file" name="image" accept="image/*" class="hidden">
                         </label>
                         @error('image')<p class="text-sm text-[#E7000B]">{{ $message }}</p>@enderror
                         <button type="submit" class="ml-auto flex h-9 items-center rounded-full bg-[#1D4ED8] px-5 text-[14px] font-medium text-white transition hover:bg-[#287BF7]">Post</button>
                     </div>
+                    <p id="post-image-client-error" role="alert" class="mt-2 hidden text-sm text-[#E7000B]"></p>
                 </form>
+                <script>
+                    (function () {
+                        var input = document.getElementById('post-image');
+                        var error = document.getElementById('post-image-client-error');
+                        var form = input && input.closest('form');
+                        if (!input || !error || !form) return;
+
+                        function validatePostImage() {
+                            var f = input.files && input.files[0];
+                            if (!f) {
+                                error.textContent = '';
+                                error.classList.add('hidden');
+                                return false;
+                            }
+                            if (!f.type || !f.type.startsWith('image/')) {
+                                error.textContent = 'Please select a valid image file.';
+                                error.classList.remove('hidden');
+                                return true;
+                            }
+                            if (f.size > 2 * 1024 * 1024) {
+                                error.textContent = 'Image must not exceed 2 MB.';
+                                error.classList.remove('hidden');
+                                return true;
+                            }
+                            error.textContent = '';
+                            error.classList.add('hidden');
+                            return false;
+                        }
+
+                        input.addEventListener('change', validatePostImage);
+                        form.addEventListener('submit', function (event) {
+                            if (validatePostImage()) {
+                                event.preventDefault();
+                            }
+                        });
+                    })();
+                </script>
             @else
                 <div class="flex items-center justify-between rounded-2xl border border-[#222224] bg-[#161618] p-5">
                     <p class="text-[15px] text-white/60">Join the conversation — sign in to post.</p>

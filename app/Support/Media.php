@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
+use Throwable;
 
 class Media
 {
@@ -82,11 +83,21 @@ class Media
         $disk = self::diskName();
 
         if (self::driver() === 'supabase') {
-            $response = self::supabaseClient($disk)->head(
-                self::supabaseStorageUrl($disk).'/object/authenticated/'.rawurlencode(self::supabaseBucket($disk, $path)).'/'.self::encodePath($path)
-            );
+            try {
+                $response = self::supabaseClient($disk)->head(
+                    self::supabaseStorageUrl($disk).'/object/authenticated/'.rawurlencode(self::supabaseBucket($disk, $path)).'/'.self::encodePath($path)
+                );
 
-            return $response->successful();
+                return $response->successful();
+            } catch (Throwable $e) {
+                Log::warning('Supabase Storage metadata/delete failed', [
+                    'op' => 'exists',
+                    'path' => $path,
+                    'error' => $e->getMessage(),
+                ]);
+
+                return false;
+            }
         }
 
         return Storage::disk($disk)->exists($path);
@@ -102,28 +113,38 @@ class Media
         $disk = self::diskName();
 
         if (self::driver() === 'supabase') {
-            $bucket = rawurlencode(self::supabaseBucket($disk, $path));
-            $encodedPath = self::encodePath($path);
-            $storageUrl = self::supabaseStorageUrl($disk);
+            try {
+                $bucket = rawurlencode(self::supabaseBucket($disk, $path));
+                $encodedPath = self::encodePath($path);
+                $storageUrl = self::supabaseStorageUrl($disk);
 
-            $head = self::supabaseClient($disk)->head("{$storageUrl}/object/authenticated/{$bucket}/{$encodedPath}");
-            if (! $head->successful()) {
+                $head = self::supabaseClient($disk)->head("{$storageUrl}/object/authenticated/{$bucket}/{$encodedPath}");
+                if (! $head->successful()) {
+                    return null;
+                }
+
+                $length = $head->header('Content-Length');
+                if ($length !== null && is_numeric($length)) {
+                    return (int) $length;
+                }
+
+                $info = self::supabaseClient($disk)->get("{$storageUrl}/object/info/authenticated/{$bucket}/{$encodedPath}");
+                if (! $info->successful()) {
+                    return null;
+                }
+
+                $size = data_get($info->json(), 'metadata.size') ?? data_get($info->json(), 'size');
+
+                return is_numeric($size) ? (int) $size : null;
+            } catch (Throwable $e) {
+                Log::warning('Supabase Storage metadata/delete failed', [
+                    'op' => 'size',
+                    'path' => $path,
+                    'error' => $e->getMessage(),
+                ]);
+
                 return null;
             }
-
-            $length = $head->header('Content-Length');
-            if ($length !== null && is_numeric($length)) {
-                return (int) $length;
-            }
-
-            $info = self::supabaseClient($disk)->get("{$storageUrl}/object/info/authenticated/{$bucket}/{$encodedPath}");
-            if (! $info->successful()) {
-                return null;
-            }
-
-            $size = data_get($info->json(), 'metadata.size') ?? data_get($info->json(), 'size');
-
-            return is_numeric($size) ? (int) $size : null;
         }
 
         $storage = Storage::disk($disk);
@@ -141,13 +162,23 @@ class Media
         $disk = self::diskName();
 
         if (self::driver() === 'supabase') {
-            $bucket = rawurlencode(self::supabaseBucket($disk, $path));
-            $response = self::supabaseClient($disk)->delete(
-                self::supabaseStorageUrl($disk)."/object/{$bucket}",
-                ['prefixes' => [$path]],
-            );
+            try {
+                $bucket = rawurlencode(self::supabaseBucket($disk, $path));
+                $response = self::supabaseClient($disk)->delete(
+                    self::supabaseStorageUrl($disk)."/object/{$bucket}",
+                    ['prefixes' => [$path]],
+                );
 
-            return $response->successful();
+                return $response->successful();
+            } catch (Throwable $e) {
+                Log::warning('Supabase Storage metadata/delete failed', [
+                    'op' => 'delete',
+                    'path' => $path,
+                    'error' => $e->getMessage(),
+                ]);
+
+                return false;
+            }
         }
 
         $storage = Storage::disk($disk);

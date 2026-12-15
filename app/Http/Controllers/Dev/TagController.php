@@ -40,7 +40,7 @@ class TagController extends Controller
     {
         $developer = auth()->user()->developer;
         $validated = $request->validate([
-            'game_id' => ['required', 'integer', 'exists:games,id'],
+            'game_id' => ['bail', 'required', 'integer', 'min:1', 'max:9223372036854775807', 'exists:games,id'],
         ]);
         $game = Game::findOrFail($validated['game_id']);
         abort_unless($game->developer_id === $developer->id, 403);
@@ -54,7 +54,7 @@ class TagController extends Controller
     {
         $developer = auth()->user()->developer;
         $validated = $request->validate([
-            'game_id' => ['required', 'integer', 'exists:games,id'],
+            'game_id' => ['bail', 'required', 'integer', 'min:1', 'max:9223372036854775807', 'exists:games,id'],
         ]);
         $game = Game::findOrFail($validated['game_id']);
         abort_unless($game->developer_id === $developer->id, 403);

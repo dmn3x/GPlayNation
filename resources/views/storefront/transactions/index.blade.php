@@ -24,7 +24,7 @@
             </div>
         </div>
 
-        @if ($transaksis->isEmpty() && ! request('status'))
+        @if ($transaksis->isEmpty() && ! ($activeStatus ?? null))
             <div class="mt-6 flex flex-col items-center gap-3 rounded-2xl border border-[#222224] bg-[#161618] px-8 py-16 text-center">
                 <x-icon name="wallet" class="h-10 w-10 text-white/30" />
                 <h2 class="text-[16px] font-semibold text-white">Belum ada transaksi</h2>
@@ -38,8 +38,8 @@
                     <form method="GET" action="{{ route('transactions.index') }}">
                         <select name="status" onchange="this.form.submit()" class="h-[38px] rounded-xl border border-[#222224] bg-[#0F0F10] px-3 text-[12px] text-white/70 focus:outline-none">
                             <option value="">Semua status</option>
-                            @foreach (['pending' => 'Menunggu', 'success' => 'Berhasil', 'failed' => 'Gagal', 'expired' => 'Kedaluwarsa'] as $value => $label)
-                                <option value="{{ $value }}" @selected(request('status') === $value)>{{ $label }}</option>
+                            @foreach (['pending' => 'Menunggu', 'success' => 'Berhasil', 'failed' => 'Gagal', 'expired' => 'Kedaluwarsa', 'cancelled' => 'Dibatalkan'] as $value => $label)
+                                <option value="{{ $value }}" @selected(($activeStatus ?? null) === $value)>{{ $label }}</option>
                             @endforeach
                         </select>
                     </form>
@@ -60,7 +60,7 @@
                             @php
                                 $methodLabels = ['e_wallet' => 'E-Wallet', 'virtual_account' => 'Virtual Account', 'credit_card' => 'Credit Card'];
                             @endphp
-                            @foreach ($transaksis as $transaksi)
+                            @forelse ($transaksis as $transaksi)
                                 @php
                                     $methodValue = $transaksi->pembayaran?->method?->value;
                                     $itemName = $transaksi->iap?->name ?? $transaksi->game?->name ?? 'Unknown item';
@@ -83,7 +83,11 @@
                                     <td class="px-[18px]"><x-status-pill :status="$transaksi->status" /></td>
                                     <td class="px-[18px]"><a href="{{ route('transactions.show', $transaksi->order_id) }}" class="text-[12px] font-medium text-[#60A5FA] hover:underline">Detail</a></td>
                                 </tr>
-                            @endforeach
+                            @empty
+                                <tr>
+                                    <td colspan="6" class="px-[18px] py-10 text-center text-[13px] text-white/60">Tidak ada transaksi dengan status ini.</td>
+                                </tr>
+                            @endforelse
                         </tbody>
                     </table>
                 </div>

@@ -9,6 +9,9 @@ use App\Services\SettlementService;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
+use InvalidArgumentException;
+use Throwable;
 
 class PaymentWebhookController extends Controller
 {
@@ -24,6 +27,16 @@ class PaymentWebhookController extends Controller
             return response()->json(['message' => 'Unknown order'], 404);
         } catch (AmountMismatchException) {
             return response()->json(['message' => 'Amount mismatch'], 422);
+        } catch (InvalidArgumentException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        } catch (Throwable $e) {
+            Log::error('Payment webhook unexpected failure', [
+                'order_id' => is_scalar($request->input('order_id')) ? (string) $request->input('order_id') : null,
+                'exception' => $e::class,
+                'message' => $e->getMessage(),
+            ]);
+
+            return response()->json(['message' => 'Unable to process payment notification.'], 500);
         }
 
         return response()->json(['message' => 'OK', 'status' => $trx->status->value]);

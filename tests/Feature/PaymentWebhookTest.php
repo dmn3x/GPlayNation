@@ -14,6 +14,7 @@ use App\Models\Pembayaran;
 use App\Models\Transaksi;
 use App\Services\Payment\Signature;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Log;
 use Tests\TestCase;
 
 class PaymentWebhookTest extends TestCase
@@ -124,11 +125,40 @@ class PaymentWebhookTest extends TestCase
         $this->assertSame(1, KomisiTransaksi::where('transaksi_id', $trx->id)->count());
     }
 
-    public function test_cancel_maps_to_failed(): void
+    public function test_cancel_maps_to_cancelled(): void
     {
         $trx = Transaksi::factory()->create();
         $this->postJson('/webhooks/payment', $this->signedPayload($trx, 'cancel'))->assertOk();
-        $this->assertSame(TransaksiStatus::Failed, $trx->fresh()->status);
+        $this->assertSame(TransaksiStatus::Cancelled, $trx->fresh()->status);
+    }
+
+    public function test_malformed_webhook_payload_returns_422_and_logs_warning(): void
+    {
+        Log::spy();
+
+        $trx = Transaksi::factory()->create();
+        $gross = Signature::gross($trx->total);
+        $sig = Signature::make($trx->order_id, '200', $gross, (string) config('services.gpn_payment.server_key'));
+
+        // Missing transaction_status -> 422 instead of 500
+        $this->postJson('/webhooks/payment', [
+            'order_id' => $trx->order_id,
+            'status_code' => '200',
+            'gross_amount' => $gross,
+            'signature_key' => $sig,
+        ])->assertStatus(422);
+
+        // Invalid payment_type on settlement -> 422 instead of DB/enum 500
+        $badMethod = $this->signedPayload($trx, 'settlement');
+        $badMethod['payment_type'] = 'crypto_coin';
+        $this->postJson('/webhooks/payment', $badMethod)->assertStatus(422);
+
+        // Invalid signature logs a warning
+        $forged = $this->signedPayload($trx);
+        $forged['signature_key'] = 'bad-sig';
+        $this->postJson('/webhooks/payment', $forged)->assertForbidden();
+
+        Log::shouldHaveReceived('warning')->atLeast()->times(3);
     }
 
     public function test_unknown_order_is_404(): void

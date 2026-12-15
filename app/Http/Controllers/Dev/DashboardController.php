@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers\Dev;
 
+use App\Enums\GameStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Download;
 use App\Models\KomisiTransaksi;
 use App\Models\Pembayaran;
 use App\Models\Transaksi;
+use App\Models\Wishlist;
 use App\Support\Sql;
 use Illuminate\View\View;
 
@@ -34,9 +36,9 @@ class DashboardController extends Controller
             ->map(fn ($day) => ['label' => (string) $day, 'value' => (float) ($daily[now()->format('Y-m-').str_pad((string) $day, 2, '0', STR_PAD_LEFT)] ?? 0)])
             ->all();
 
-        $wishlistAdds = \App\Models\Wishlist::whereIn('game_id', $gameIds)->count();
-        $publishedGames = $developer->games()->where('status', \App\Enums\GameStatus::Published)->latest()->limit(5)->get();
-        $publishedCount = $developer->games()->where('status', \App\Enums\GameStatus::Published)->count();
+        $wishlistAdds = Wishlist::whereIn('game_id', $gameIds)->count();
+        $publishedGames = $developer->games()->where('status', GameStatus::Published)->latest()->limit(5)->get();
+        $publishedCount = $developer->games()->where('status', GameStatus::Published)->count();
 
         return view('developer.dashboard', compact('gross', 'net', 'sales', 'downloads', 'recent', 'series', 'wishlistAdds', 'publishedGames', 'publishedCount'));
     }

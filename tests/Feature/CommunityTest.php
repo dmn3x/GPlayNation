@@ -8,6 +8,7 @@ use App\Models\Post;
 use App\Models\PostVote;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class CommunityTest extends TestCase
@@ -64,7 +65,7 @@ class CommunityTest extends TestCase
         $response->assertSee('#gamelokal');
         // Figma shows the post's own hashtag pill on every card, so scope the
         // 7-day assertion to the TRENDING NOW rail instead of the whole page.
-        $rail = \Illuminate\Support\Str::between($response->getContent(), 'TRENDING NOW', 'UPCOMING EVENTS');
+        $rail = Str::between($response->getContent(), 'TRENDING NOW', 'UPCOMING EVENTS');
         $this->assertStringContainsString('#gamelokal', $rail);
         $this->assertStringNotContainsString('#retro', $rail);
     }

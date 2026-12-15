@@ -3,6 +3,10 @@
     $removedScreenshots = $isGameForm
         ? array_map('intval', (array) old('remove_screenshots', []))
         : [];
+    $isVercel = filter_var(
+        ($_SERVER['VERCEL'] ?? '') !== '' ? $_SERVER['VERCEL'] : (($_ENV['VERCEL'] ?? '') !== '' ? $_ENV['VERCEL'] : getenv('VERCEL')),
+        FILTER_VALIDATE_BOOL,
+    );
 @endphp
 <div class="card mt-6 max-w-2xl space-y-4 p-6">
     <div>
@@ -91,7 +95,7 @@
 
     <div id="build" class="scroll-mt-8">
         <label for="file" class="mb-1 block text-sm font-medium">Installer file</label>
-        <input type="file" id="file" name="file" accept=".zip,.7z,.rar,.gz" @if(! isset($game)) required @endif class="input">
+        <input type="file" id="file" name="file" accept=".zip,.7z,.rar,.gz" data-max-request-bytes="{{ $isVercel ? 4400000 : 0 }}" @if(! isset($game)) required @endif class="input">
         <p class="mt-1 text-sm text-faint">zip/7z/rar/gz, max 50 MB</p>
         <p id="file-client-error" role="alert" class="field-error hidden"></p>
         @if ($isGameForm)
@@ -115,6 +119,16 @@
 
         var maxImageBytes = 2 * 1024 * 1024;
         var maxInstallerBytes = 50 * 1024 * 1024;
+        var maxRequestBytes = parseInt((fileInput && fileInput.getAttribute('data-max-request-bytes')) || '0', 10) || 0;
+        var allowedCoverExts = ['jpg', 'jpeg', 'png', 'webp'];
+        var allowedScreenshotExts = ['jpg', 'jpeg', 'png', 'webp', 'gif'];
+        var allowedInstallerExts = ['zip', '7z', 'rar', 'gz'];
+
+        function extOf(file) {
+            var name = (file && file.name) ? String(file.name) : '';
+            var dot = name.lastIndexOf('.');
+            return dot >= 0 ? name.slice(dot + 1).toLowerCase() : '';
+        }
 
         function setError(el, msg) {
             if (!el) return false;
@@ -125,6 +139,9 @@
 
         function validateCover() {
             var f = coverInput && coverInput.files && coverInput.files[0];
+            if (f && allowedCoverExts.indexOf(extOf(f)) === -1) {
+                return setError(coverError, 'The cover field must be a file of type: jpg, jpeg, png, webp.');
+            }
             if (f && f.size > maxImageBytes) {
                 return setError(coverError, 'The cover field must not be greater than 2048 kilobytes (2 MB).');
             }
@@ -135,6 +152,9 @@
             if (!screenshotsInput) return false;
             var files = screenshotsInput.files ? Array.prototype.slice.call(screenshotsInput.files) : [];
             for (var i = 0; i < files.length; i++) {
+                if (allowedScreenshotExts.indexOf(extOf(files[i])) === -1) {
+                    return setError(screenshotsError, 'Each screenshot must be a valid image file (jpg, jpeg, png, webp, gif).');
+                }
                 if (files[i].size > maxImageBytes) {
                     return setError(screenshotsError, 'Each screenshot must not be greater than 2048 kilobytes (2 MB).');
                 }
@@ -150,10 +170,25 @@
 
         function validateInstaller() {
             var f = fileInput && fileInput.files && fileInput.files[0];
+            if (f && allowedInstallerExts.indexOf(extOf(f)) === -1) {
+                return setError(fileError, 'The file field must be a file of type: zip, 7z, rar, gz.');
+            }
             if (f && f.size > maxInstallerBytes) {
                 return setError(fileError, 'The file field must not be greater than 51200 kilobytes (50 MB).');
             }
             return setError(fileError, '');
+        }
+
+        function totalSelectedBytes() {
+            var total = 0;
+            if (coverInput && coverInput.files && coverInput.files[0]) total += coverInput.files[0].size;
+            if (fileInput && fileInput.files && fileInput.files[0]) total += fileInput.files[0].size;
+            if (screenshotsInput && screenshotsInput.files) {
+                for (var i = 0; i < screenshotsInput.files.length; i++) {
+                    total += screenshotsInput.files[i].size;
+                }
+            }
+            return total;
         }
 
         if (coverInput) coverInput.addEventListener('change', validateCover);
@@ -167,6 +202,10 @@
             var hasCoverErr = validateCover();
             var hasShotErr = validateScreenshots();
             var hasFileErr = validateInstaller();
+
+            if (!hasFileErr && maxRequestBytes > 0 && totalSelectedBytes() > maxRequestBytes) {
+                hasFileErr = setError(fileError, 'Total upload size exceeds the serverless hosting limit (4.2 MB). Please choose a smaller archive or compress your images.');
+            }
 
             if (hasCoverErr || hasShotErr || hasFileErr) {
                 event.preventDefault();

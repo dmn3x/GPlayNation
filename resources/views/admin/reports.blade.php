@@ -75,7 +75,7 @@
                     <label class="flex flex-col gap-1 text-sm text-subtle">Status
                         <select name="status" class="input w-auto">
                             <option value="">All statuses</option>
-                            @foreach (['pending', 'success', 'failed', 'expired'] as $s)
+                            @foreach (['pending', 'success', 'failed', 'expired', 'cancelled'] as $s)
                                 <option value="{{ $s }}" @selected($status === $s)>{{ ucfirst($s) }}</option>
                             @endforeach
                         </select>

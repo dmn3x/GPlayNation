@@ -17,7 +17,7 @@
                 <a href="{{ route('community.index') }}" @class(['nav-pill', 'nav-pill-active' => request()->routeIs('community.*')])>Community</a>
             </nav>
             <form action="{{ route('store.index') }}" method="GET" class="ml-auto hidden w-72 lg:block">
-                <input name="q" value="{{ request('q') }}" placeholder="Search local games…" class="input !py-2">
+                <input name="q" value="{{ is_string(request('q')) ? request('q') : '' }}" placeholder="Search local games…" class="input !py-2">
             </form>
             @auth
                 <details class="relative ml-auto lg:ml-0">
@@ -35,7 +35,7 @@
                             <a href="{{ route('store.index') }}" class="rounded-lg px-4 py-2.5 text-[15px] hover:bg-elevated">Store</a>
                             <a href="{{ route('community.index') }}" class="rounded-lg px-4 py-2.5 text-[15px] hover:bg-elevated">Community</a>
                             <form action="{{ route('store.index') }}" method="GET" class="px-4 py-1 lg:hidden">
-                                <input name="q" value="{{ request('q') }}" placeholder="Search local games…" class="input !py-2">
+                                <input name="q" value="{{ is_string(request('q')) ? request('q') : '' }}" placeholder="Search local games…" class="input !py-2">
                             </form>
                         </div>
                         <a href="{{ route('profile.show') }}" class="flex items-center gap-3 px-4 py-2.5 text-[15px] hover:bg-elevated">Profile</a>
